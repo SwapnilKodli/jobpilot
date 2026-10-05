@@ -511,7 +511,12 @@ class _Run:
         now = self.clock.now()
         engine = ScoringEngine(self.scoring_cfg)
         facts = (
-            CandidateFacts.from_profile(profile, now.date(), self.scoring_cfg.skill_aliases)
+            CandidateFacts.from_profile(
+                profile,
+                now.date(),
+                self.scoring_cfg.skill_aliases,
+                self.scoring_cfg.skill_vocabulary,
+            )
             if profile
             else CandidateFacts()
         )

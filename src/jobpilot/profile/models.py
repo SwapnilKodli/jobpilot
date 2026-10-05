@@ -160,6 +160,15 @@ class Leadership(_Dated):
     bullets: tuple[Bullet, ...] = ()
 
 
+class Achievement(_Model):
+    """An award, rating or recognition, exactly as you state it."""
+
+    id: FactId
+    title: NonEmpty
+    detail: str | None = None
+    date: YearMonth | None = None
+
+
 class Certification(_Model):
     id: FactId
     name: NonEmpty
@@ -215,6 +224,7 @@ class CandidateProfile(_Model):
     projects: tuple[Project, ...] = ()
     leadership: tuple[Leadership, ...] = ()
     certifications: tuple[Certification, ...] = ()
+    achievements: tuple[Achievement, ...] = ()
     skills: Skills = Skills()
     preferences: Preferences = Preferences()
     work_authorization: WorkAuthorization = WorkAuthorization()
@@ -249,6 +259,8 @@ class CandidateProfile(_Model):
             yield lead.id, f"{lead.role} at {lead.organization}"
             for b in lead.bullets:
                 yield b.id, b.text
+        for ach in self.achievements:
+            yield ach.id, f"{ach.title} ({ach.detail})" if ach.detail else ach.title
         for cert in self.certifications:
             yield cert.id, cert.name
         for ans in self.standard_answers:

@@ -62,6 +62,9 @@ skill_aliases:
   nlp: natural language processing
   amazon web services: aws
   next.js: nextjs
+  rest apis: rest api
+  restful: rest api
+  restful api: rest api
 
 # Terms recognised when extracting skills from free-text descriptions (whole-word,
 # case-insensitive). Words that are also ordinary English ("go", "r", "rest", "express",
@@ -75,14 +78,16 @@ skill_vocabulary: [
   bigquery, pandas, numpy,
   aws, azure, google cloud, docker, kubernetes, terraform, linux, git, ci/cd,
   machine learning, deep learning, pytorch, tensorflow, scikit-learn, llm, generative ai,
-  natural language processing, computer vision, langchain, rag, data analysis, statistics,
+  natural language processing, computer vision, langchain, langgraph, rag, data analysis, statistics,
+  prompt engineering, ai agents, agentic, llm evaluation, evals, speech-to-text, voice ai,
+  firebase, webhooks, event-driven, state machines, etl, polars, clickhouse, pyo3,
   tableau, power bi,
   system design, distributed systems, microservices, data structures, algorithms,
 ]
 
 role_synonyms:
   software_engineer: [software engineer, software developer, software development engineer, sde, backend engineer, backend developer, frontend engineer, frontend developer, full stack engineer, full stack developer, fullstack engineer, fullstack developer]
-  product_engineer: [product engineer]
+  product_engineer: [product engineer, ai product engineer, product software engineer]
   forward_deployed_engineer: [forward deployed engineer, forward deployed software engineer, fde, deployment engineer, deployed engineer]
   solutions_engineer: [solutions engineer, solution engineer, customer engineer, implementation engineer, sales engineer, technical solutions engineer]
   founding_engineer: [founding engineer, founding software engineer, founding member of technical staff]
@@ -90,3 +95,4 @@ role_synonyms:
   data_engineer: [data engineer, analytics engineer, data platform engineer]
   data_scientist: [data scientist, data analyst, business analyst, product analyst, decision scientist]
   product_manager: [product manager, associate product manager, apm]
+  founders_office: [founder's office, founders office, founder office, office of the ceo, chief of staff, ceo's office]

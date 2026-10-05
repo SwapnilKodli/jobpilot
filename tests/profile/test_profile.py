@@ -196,3 +196,14 @@ def test_graduation_year_without_inventing_a_month() -> None:
         CandidateProfile.model_validate(
             {"education": [{"id": "e", "graduation": "2026-05", "graduation_year": 2027}]}
         )
+
+
+def test_achievements_are_citable_facts() -> None:
+    profile = CandidateProfile.model_validate(
+        {
+            "achievements": [
+                {"id": "ach.chess", "title": "FIDE-rated chess player", "detail": "1444"}
+            ]
+        }
+    )
+    assert profile.fact_index()["ach.chess"] == "FIDE-rated chess player (1444)"

@@ -319,3 +319,15 @@ def test_empty_candidate_skills_are_unknown_not_mismatch() -> None:
     assert reason.tag == ReasonTag.UNKNOWN
     assert reason.points == reason.max_points * CONFIG.neutral_fraction
     assert "profile lists no skills" in reason.explanation
+
+
+def test_candidate_skills_include_vocabulary_terms_inside_own_phrases() -> None:
+    profile = CandidateProfile.model_validate(
+        {"skills": {"domains": ["LLM orchestration", "RAG"], "tools": ["PostgreSQL", "Next.js"]}}
+    )
+    facts = CandidateFacts.from_profile(
+        profile, NOW.date(), {"next.js": "nextjs"}, ("llm", "rag", "sql", "nextjs", "python")
+    )
+    assert {"llm", "rag", "nextjs", "llm orchestration", "postgresql"} <= facts.skills
+    assert "sql" not in facts.skills  # no cross-term implication
+    assert "python" not in facts.skills  # nothing that wasn't stated

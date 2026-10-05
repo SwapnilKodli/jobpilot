@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
@@ -11,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from jobpilot.config.models import CompanyEntry, SearchProfileConfig
 from jobpilot.domain.enums import EmploymentType, RemoteStatus
 from jobpilot.domain.jobs import JobDraft, Salary
+from jobpilot.pipeline.enrich import extract_skills
 from jobpilot.pipeline.normalize import fold, normalize_location_preference, normalize_skills
 from jobpilot.profile.models import CandidateProfile, Preferences
 
@@ -122,11 +124,22 @@ class CandidateFacts(BaseModel):
 
     @classmethod
     def from_profile(
-        cls, profile: CandidateProfile, as_of: date, aliases: dict[str, str] | None = None
+        cls,
+        profile: CandidateProfile,
+        as_of: date,
+        aliases: dict[str, str] | None = None,
+        vocabulary: Sequence[str] = (),
     ) -> CandidateFacts:
+        """Skills = what you declared, plus vocabulary terms that appear *inside* your own
+        skill phrases ("LLM orchestration" also counts as "llm"). Nothing is implied
+        across terms: "PostgreSQL" does not become "sql"."""
         salary = profile.preferences.salary
+        declared = profile.all_skills()
+        skills = set(normalize_skills(declared, aliases))
+        if vocabulary and declared:
+            skills.update(extract_skills(" ; ".join(declared), vocabulary, aliases))
         return cls(
-            skills=frozenset(normalize_skills(profile.all_skills(), aliases)),
+            skills=frozenset(skills),
             experience_years=profile.full_time_experience_years(as_of),
             graduation_year=profile.graduation_year(),
             salary_currency=salary.currency.upper() if salary else None,
