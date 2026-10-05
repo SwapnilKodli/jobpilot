@@ -16,7 +16,11 @@ dependencies = [
     "rapidfuzz>=3.10",
     "sqlalchemy>=2.0.36",
     "structlog>=24.4",
+    "typer>=0.15",
 ]
+
+[project.scripts]
+jobpilot = "jobpilot.cli:main"
 
 [dependency-groups]
 dev = [
