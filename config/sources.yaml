@@ -1,0 +1,31 @@
+# Job sources and the company registry.
+# Add companies here — no code changes needed. Sources are switched on as their
+# connectors are implemented and their terms are reviewed.
+
+sources:
+  greenhouse:            # public Job Board API      (connector: Phase 5)
+    enabled: false
+  lever:                 # public Postings API        (connector: Phase 5/6)
+    enabled: false
+  ashby:                 # public Posting API         (connector: Phase 5/6)
+    enabled: false
+  adzuna:                # official API; needs keyring secrets adzuna/app_id + adzuna/app_key
+    enabled: false
+    options:
+      country: in
+      results_per_page: 50
+  manual:                # you paste a URL or job text
+    enabled: true
+
+# companies:
+#   - name: Example Co
+#     website: https://example.com
+#     tags: [startup, product]
+#     tier: 4                      # your own 1-5 rating (optional)
+#     boards:
+#       - { ats: greenhouse, board: exampleco }
+companies: []
+
+# watchlists:
+#   product_startups: [Example Co]
+watchlists: {}

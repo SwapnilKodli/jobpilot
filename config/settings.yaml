@@ -1,0 +1,37 @@
+# Application settings. Non-secret. Override any value with JOBPILOT_<SECTION>__<KEY> env vars.
+paths:
+  data_dir: data
+  config_dir: config
+  profile: data/profile/profile.yaml
+  resumes_index: data/resumes/resumes.yaml
+
+database:
+  path: data/jobpilot.db
+
+logging:
+  level: INFO
+  file: data/logs/jobpilot.jsonl
+  console: true
+
+dashboard:
+  host: 127.0.0.1   # loopback only; validated
+  port: 8765
+
+http:
+  user_agent: "JobPilot/0.1 (personal job search assistant)"
+  timeout_seconds: 20
+  default_max_requests_per_second: 1.0
+
+llm:
+  enabled: false          # JobPilot works without an LLM
+  provider: none
+  api_key_secret: anthropic/api_key   # keyring name; never ANTHROPIC_API_KEY
+  monthly_token_budget: 0
+
+secrets:
+  keyring_service: jobpilot
+  allow_env_fallback: true
+
+dedupe:
+  fuzzy_duplicate_threshold: 95
+  fuzzy_possible_threshold: 85

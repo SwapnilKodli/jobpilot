@@ -1,0 +1,14 @@
+name: swe-bangalore
+description: Software engineering internships / new-grad roles in Bangalore
+sources: [greenhouse, lever, ashby, adzuna, manual]
+roles: [software_engineer]
+keywords:
+  include: [software engineer, software developer, sde]
+  exclude: [senior, staff, principal, lead, manager]
+locations: [Bengaluru]
+remote: [HYBRID, ONSITE, REMOTE]
+employment_types: [INTERNSHIP, NEW_GRAD]
+max_experience_years: 1
+selection:
+  min_score: 65
+  max_packages_per_run: 5

@@ -1,0 +1,66 @@
+# Copy to data/profile/profile.yaml (git-ignored) and fill in YOUR facts only.
+# Leave anything you don't want to state empty — JobPilot never fills gaps.
+# Every education/experience/project/bullet needs a unique lowercase `id`; generated
+# application text must cite these ids.
+schema_version: 1
+
+identity:
+  full_name:
+  email:
+  phone:
+  location:
+  links:
+    linkedin:
+    github:
+    portfolio:
+
+education: []
+#  - id: edu1
+#    institution:
+#    degree:
+#    field_of_study:
+#    start: YYYY-MM
+#    graduation: YYYY-MM
+#    graduation_is_expected: true
+#    grade:
+#    coursework: []
+
+experience: []
+#  - id: exp1
+#    organization:
+#    role:
+#    kind: internship          # internship | full_time | part_time | contract | freelance | research
+#    start: YYYY-MM
+#    end: YYYY-MM              # omit if ongoing
+#    bullets:
+#      - id: exp1.b1
+#        text:
+#        skills: []
+
+projects: []
+leadership: []
+certifications: []
+
+skills:
+  languages: []
+  frameworks: []
+  tools: []
+  domains: []
+
+preferences:
+  roles: []                    # keys from config/scoring.yaml role_synonyms
+  employment_types: []         # INTERNSHIP | NEW_GRAD | FULL_TIME | CONTRACT | PART_TIME
+  locations: []                # most preferred first
+  remote: []                   # REMOTE | HYBRID | ONSITE
+  salary:                      # omit entirely if you don't want salary considered
+  available_from:
+  company_tags: []
+
+work_authorization:
+  authorized_countries: []
+  needs_sponsorship:
+
+standard_answers: []
+#  - id: ans.notice_period
+#    question: What is your notice period?
+#    answer:

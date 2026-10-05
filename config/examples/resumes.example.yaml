@@ -1,0 +1,12 @@
+# Copy to data/resumes/resumes.yaml (git-ignored). Files are relative to data/resumes/.
+# Resume files are source documents; data/profile/profile.yaml stays the source of truth.
+variants: []
+#  - key: swe
+#    label: Software Engineering
+#    file: swe.pdf
+#    tags: [backend, python, systems]
+#    target_roles: [software_engineer]
+#  - key: product_fde
+#    label: Product / FDE
+#    file: product_fde.pdf
+#    target_roles: [product_engineer, forward_deployed_engineer, solutions_engineer]

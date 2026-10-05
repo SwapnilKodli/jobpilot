@@ -1,0 +1,63 @@
+# Deterministic scoring. Every factor yields machine-readable reasons.
+# Score = sum(points) / sum(weights) * 100. Missing job data earns neutral_fraction of a
+# factor's weight (tag UNKNOWN) — it is neither rewarded nor punished.
+version: 1
+
+weights:
+  role_fit: 20
+  skill_match: 25
+  experience: 15
+  employment_type: 10
+  location: 10
+  work_mode: 5
+  education: 5
+  salary: 3
+  company: 4
+  recency: 3
+
+neutral_fraction: 0.5
+high_fit_threshold: 70
+
+blockers:                       # blocked jobs stay visible but are never auto-shortlisted
+  max_years_over_candidate: 2   # job's minimum years minus yours
+  employment_type_mismatch: true
+  excluded_title_keywords: true
+  graduation_year_mismatch: false
+
+experience:
+  full_credit_gap_years: 0
+  zero_credit_gap_years: 3
+
+recency:
+  full_credit_days: 7
+  zero_credit_days: 45
+
+location:
+  rank_decay: 0.15
+  min_preferred_fraction: 0.4
+
+skill_aliases:
+  js: javascript
+  ts: typescript
+  reactjs: react
+  react.js: react
+  nodejs: node.js
+  node: node.js
+  postgres: postgresql
+  golang: go
+  k8s: kubernetes
+  sklearn: scikit-learn
+  py: python
+  gcp: google cloud
+  ml: machine learning
+
+role_synonyms:
+  software_engineer: [software engineer, software developer, software development engineer, sde, backend engineer, frontend engineer, full stack engineer, fullstack engineer]
+  product_engineer: [product engineer]
+  forward_deployed_engineer: [forward deployed engineer, forward deployed software engineer, fde, deployment engineer]
+  solutions_engineer: [solutions engineer, solution engineer, customer engineer, implementation engineer]
+  founding_engineer: [founding engineer]
+  data_engineer: [data engineer]
+  ml_engineer: [machine learning engineer, ml engineer, ai engineer, applied ai engineer]
+  data_scientist: [data scientist, data analyst]
+  product_manager: [product manager, associate product manager, apm]
