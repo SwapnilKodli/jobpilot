@@ -4,19 +4,20 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from jobpilot.domain.clock import Clock
 from jobpilot.domain.enums import Actor, JobStatus
-from jobpilot.domain.errors import NotFoundError
+from jobpilot.domain.errors import NotFoundError, PreconditionFailed
 from jobpilot.domain.jobs import JobDraft
 from jobpilot.domain.state_machine import JOB_MACHINE
 from jobpilot.pipeline.dedupe import DedupeDecision, DedupeKind, JobFingerprint, fingerprint
 from jobpilot.pipeline.normalize import normalize_company_name
 from jobpilot.scoring.models import ScoreResult
-from jobpilot.storage.models import Company, Job, JobScore
+from jobpilot.storage.models import Application, Company, Job, JobScore, JobSelection
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +130,27 @@ class JobService:
         self._s.flush()
         return job
 
+    def find_score(
+        self,
+        job_id: str,
+        search_profile_id: str | None,
+        profile_version_id: str | None,
+        config_hash: str,
+    ) -> JobScore | None:
+        """The score for exactly this (job, search, profile version, scoring config).
+        NULLs compare as equal here, unlike in a SQL UNIQUE constraint."""
+
+        def same(column: Any, value: str | None) -> Any:
+            return column.is_(None) if value is None else column == value
+
+        stmt = select(JobScore).where(
+            JobScore.job_id == job_id,
+            same(JobScore.search_profile_id, search_profile_id),
+            same(JobScore.profile_version_id, profile_version_id),
+            JobScore.scoring_config_hash == config_hash,
+        )
+        return self._s.scalars(stmt).first()
+
     def record_score(
         self,
         job_id: str,
@@ -136,23 +158,63 @@ class JobService:
         search_profile_id: str | None = None,
         profile_version_id: str | None = None,
     ) -> JobScore:
+        """Insert or update the score for this (job, search, profile, config) key."""
         job = self.get(job_id)
-        score = JobScore(
-            job_id=job.id,
-            search_profile_id=search_profile_id,
-            profile_version_id=profile_version_id,
-            scoring_config_hash=result.config_hash,
-            score=result.score,
-            blocked=result.blocked,
-            reasons=[r.model_dump(mode="json") for r in result.reasons],
-            blockers=[b.model_dump(mode="json") for b in result.blockers],
-            scored_at=self._clock.now(),
-        )
-        self._s.add(score)
+        score = self.find_score(job.id, search_profile_id, profile_version_id, result.config_hash)
+        if score is None:
+            score = JobScore(
+                job_id=job.id,
+                search_profile_id=search_profile_id,
+                profile_version_id=profile_version_id,
+                scoring_config_hash=result.config_hash,
+            )
+            self._s.add(score)
+        score.score = result.score
+        score.blocked = result.blocked
+        score.reasons = [r.model_dump(mode="json") for r in result.reasons]
+        score.blockers = [b.model_dump(mode="json") for b in result.blockers]
+        score.scored_at = self._clock.now()
         if job.status == JobStatus.DISCOVERED:
             self.transition(job.id, JobStatus.SCREENED, Actor.SYSTEM)
         self._s.flush()
         return score
+
+    def select(
+        self, job_id: str, search_profile_id: str, run_id: str | None, score: JobScore, rank: int
+    ) -> JobSelection:
+        """Shortlist a screened job for a search (SYSTEM action) and record why."""
+        job = self.get(job_id)
+        if not job.is_canonical:
+            raise PreconditionFailed(f"job {job_id} is a duplicate and cannot be selected")
+        if score.blocked:
+            raise PreconditionFailed(f"job {job_id} is blocked and cannot be selected")
+        self.transition(job.id, JobStatus.SHORTLISTED, Actor.SYSTEM)
+        selection = JobSelection(
+            job_id=job.id,
+            search_profile_id=search_profile_id,
+            run_id=run_id,
+            score_id=score.id,
+            score=score.score,
+            rank=rank,
+            selected_at=self._clock.now(),
+        )
+        self._s.add(selection)
+        self._s.flush()
+        return selection
+
+    def pending_selections(self, search_profile_id: str) -> int:
+        """Jobs this search shortlisted that are still waiting (no application yet)."""
+        stmt = (
+            select(func.count(JobSelection.id))
+            .join(Job, JobSelection.job_id == Job.id)
+            .outerjoin(Application, Application.job_id == Job.id)
+            .where(
+                JobSelection.search_profile_id == search_profile_id,
+                Job.status == JobStatus.SHORTLISTED,
+                Application.id.is_(None),
+            )
+        )
+        return int(self._s.scalar(stmt) or 0)
 
     def by_status(self, status: JobStatus) -> Sequence[Job]:
         return self._s.scalars(select(Job).where(Job.status == status)).all()

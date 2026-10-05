@@ -241,6 +241,31 @@ class JobScore(Base):
     )
 
 
+class JobSelection(Base):
+    """A job shortlisted by a search run, with the score and rank that put it there.
+
+    One row per (job, search profile): the selection limit counts these to cap each
+    search's pending queue, which is what makes repeated runs idempotent.
+    """
+
+    __tablename__ = "job_selections"
+
+    id: Mapped[str] = _pk()
+    job_id: Mapped[str] = mapped_column(ForeignKey("jobs.id"))
+    search_profile_id: Mapped[str] = mapped_column(ForeignKey("search_profiles.id"))
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("agent_runs.id"))
+    score_id: Mapped[str] = mapped_column(ForeignKey("job_scores.id"))
+    score: Mapped[float] = mapped_column(Float)
+    rank: Mapped[int] = mapped_column(Integer)
+    selected_at: Mapped[datetime]
+
+    __table_args__ = (
+        UniqueConstraint("job_id", "search_profile_id"),
+        Index(None, "run_id"),
+        CheckConstraint("rank >= 1", name="rank_positive"),
+    )
+
+
 # -------------------------------------------------------------------------- applications
 
 
