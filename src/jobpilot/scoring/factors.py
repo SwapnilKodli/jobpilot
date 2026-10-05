@@ -111,6 +111,11 @@ def skill_match(ctx: Context, w: float) -> Reason:
     job_skills = normalize_skills(ctx.job.skills, ctx.config.skill_aliases)
     if not job_skills:
         return _neutral(ctx, "skill_match", w, "No skills listed or found in the description")
+    if not ctx.candidate.skills:
+        # Unknown, not "you have none of them": the profile simply doesn't list skills yet.
+        return _neutral(
+            ctx, "skill_match", w, "Your profile lists no skills yet, so skills can't be compared"
+        )
     matched = [s for s in job_skills if s in ctx.candidate.skills]
     missing = [s for s in job_skills if s not in ctx.candidate.skills]
     coverage = len(matched) / len(job_skills)

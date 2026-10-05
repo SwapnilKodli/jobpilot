@@ -311,3 +311,11 @@ def test_repository_scoring_config_is_valid() -> None:
     assert "senior" in cfg.blockers.disallowed_title_levels
     targets = {"ml_engineer", "data_engineer", "data_scientist", "forward_deployed_engineer"}
     assert targets <= set(cfg.role_synonyms)
+
+
+def test_empty_candidate_skills_are_unknown_not_mismatch() -> None:
+    no_skills = CANDIDATE.model_copy(update={"skills": frozenset()})
+    reason = ScoringEngine(CONFIG).score(job(), no_skills, CRITERIA, NOW).reason("skill_match")
+    assert reason.tag == ReasonTag.UNKNOWN
+    assert reason.points == reason.max_points * CONFIG.neutral_fraction
+    assert "profile lists no skills" in reason.explanation

@@ -190,6 +190,10 @@ _CITY_ALIASES: Final[Mapping[str, str]] = {
     "greater noida": "noida",
 }
 _REMOTE_WORDS: Final = re.compile(r"(?i)\b(remote|work from home|wfh|anywhere|distributed)\b")
+#: Work-mode qualifiers that often ride along with a city: "Bengaluru (Hybrid)".
+_WORK_MODE_WORDS: Final = re.compile(
+    r"(?i)\b(hybrid|on-?site|in[- ]office|work from office|wfo|office)\b"
+)
 _LOCATION_SPLIT: Final = re.compile(r"\s*(?:;|/|\||\bor\b|\band\b)\s*", re.IGNORECASE)
 _COUNTRY_WORDS: Final = frozenset({"india", "in", "ind", "karnataka", "maharashtra", "telangana"})
 
@@ -213,6 +217,7 @@ def normalize_locations(raw: str | None) -> tuple[frozenset[str], bool]:
     cities: set[str] = set()
     for part in _LOCATION_SPLIT.split(raw):
         cleaned = _REMOTE_WORDS.sub(" ", part)
+        cleaned = _WORK_MODE_WORDS.sub(" ", cleaned)
         cleaned = re.sub(r"[()\[\]]", " ", cleaned)
         first = cleaned.split(",")[0].strip(" -")
         if not first:
