@@ -78,6 +78,16 @@ class RunStatus(StrEnum):
     FAILED = "FAILED"
 
 
+class SourceOutcome(StrEnum):
+    """How one source's part of a run ended."""
+
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
+    TIMED_OUT = "TIMED_OUT"
+    SKIPPED = "SKIPPED"  # disabled, not implemented, not configured, or not in the profile
+    NEEDS_HUMAN = "NEEDS_HUMAN"  # login wall / CAPTCHA / MFA: stopped, never bypassed
+
+
 class RunTrigger(StrEnum):
     MANUAL = "MANUAL"
     SCHEDULED = "SCHEDULED"

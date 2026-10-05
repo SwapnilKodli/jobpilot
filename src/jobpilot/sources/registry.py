@@ -33,21 +33,30 @@ class SourceRegistry:
     def keys(self) -> frozenset[str]:
         return frozenset(self._factories)
 
+    def has(self, key: str) -> bool:
+        return key in self._factories
+
+    def create(self, key: str, settings: SourceSettings) -> JobSource:
+        """Instantiate one source; its manifest key must match the registered key."""
+        factory = self._factories.get(key)
+        if factory is None:
+            raise ConfigError(f"no implementation registered for source {key!r}")
+        source = factory(settings)
+        if source.manifest.key != key:
+            raise ConfigError(f"factory for {key!r} built source {source.manifest.key!r}")
+        return source
+
     def build_enabled(self, config: SourcesConfig) -> list[JobSource]:
         """Instantiate every enabled source. An enabled-but-unknown source is a config error."""
         sources: list[JobSource] = []
         for key, settings in sorted(config.sources.items()):
             if not settings.enabled:
                 continue
-            factory = self._factories.get(key)
-            if factory is None:
+            if key not in self._factories:
                 raise ConfigError(
                     f"source {key!r} is enabled in sources.yaml but no implementation is registered"
                 )
-            source = factory(settings)
-            if source.manifest.key != key:
-                raise ConfigError(f"factory for {key!r} built source {source.manifest.key!r}")
-            sources.append(source)
+            sources.append(self.create(key, settings))
         return sources
 
 

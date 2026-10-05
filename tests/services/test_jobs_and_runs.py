@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from jobpilot.domain.clock import FixedClock
-from jobpilot.domain.enums import Actor, EventLevel, JobStatus, RunStatus, RunTrigger
+from jobpilot.domain.enums import Actor, EventLevel, JobStatus, RunStatus, RunTrigger, SourceOutcome
 from jobpilot.domain.errors import (
     ActorNotPermitted,
     PreconditionFailed,
@@ -94,29 +94,25 @@ def test_run_lifecycle_and_summary(session: Session, clock: FixedClock) -> None:
     rec = RunRecorder(session, clock)
     run = rec.start("manager", RunTrigger.MANUAL)
     rec.event(run.id, "source.discover.completed", component="source:greenhouse", found=37)
-    metrics = PipelineMetrics(
-        sources_queried=2, listings_discovered=143, valid_listings=118, invalid_listings=25,
-        duplicates_removed=31, previously_seen=42, new_jobs=45, jobs_scored=45, high_fit_jobs=12,
-        packages_generated=5, awaiting_review=5,
-        per_source=[
-            SourceRunMetrics(source="greenhouse", listings_discovered=100, valid_listings=90),
-            SourceRunMetrics(source="adzuna", listings_discovered=43, valid_listings=28, errors=1),
-        ],
+    metrics = PipelineMetrics.from_sources(
+        [
+            SourceRunMetrics(source="greenhouse", listings_discovered=100, valid_listings=90,
+                             rejected=10, new_jobs=60, previously_seen=30),
+            SourceRunMetrics(source="adzuna", listings_discovered=43, valid_listings=28,
+                             rejected=15, duplicates=20, new_jobs=8, errors=1),
+        ]
     )  # fmt: skip
+    metrics.jobs_evaluated, metrics.jobs_scored, metrics.high_fit_jobs = 98, 68, 12
+    assert (metrics.sources_queried, metrics.listings_discovered, metrics.valid_listings) == (
+        2, 143, 118,
+    )  # fmt: skip
+    assert (metrics.duplicates_removed, metrics.new_jobs, metrics.errors) == (20, 68, 1)
     assert metrics.consistency_issues() == []
     rec.finish(run.id, RunStatus.SUCCEEDED, metrics)
     assert rec.metrics(run.id) == metrics
     events = [e.event for e in run.events]
     assert events == ["run.started", "source.discover.completed", "run.finished"]
     assert [e.seq for e in run.events] == [1, 2, 3]
-    summary = metrics.render()
-    for line in (
-        "Sources queried:", "Listings discovered:", "Valid listings:", "Duplicates removed:",
-        "Previously seen:", "New jobs:", "High-fit jobs:", "Application packages generated:",
-        "Awaiting review:",
-    ):  # fmt: skip
-        assert line in summary
-    assert "adzuna: 43 found, 28 valid, 1 errors" in summary
     with pytest.raises(PreconditionFailed):
         rec.finish(run.id, RunStatus.FAILED)
 
@@ -156,10 +152,16 @@ def test_child_runs(session: Session, clock: FixedClock) -> None:
 
 
 def test_metrics_consistency_detects_bad_arithmetic() -> None:
-    bad = PipelineMetrics(listings_discovered=5, valid_listings=10, high_fit_jobs=3, jobs_scored=1)
+    bad = PipelineMetrics(
+        listings_discovered=5, valid_listings=10, high_fit_jobs=3, jobs_scored=4, jobs_evaluated=1
+    )
     issues = bad.consistency_issues()
     assert "valid + invalid exceeds discovered" in issues
-    assert "high-fit exceeds scored" in issues
+    assert "scored exceeds evaluated" in issues
+    assert "high-fit exceeds evaluated" in issues
+    skipped = SourceRunMetrics(source="x", outcome=SourceOutcome.SKIPPED)
+    assert PipelineMetrics.from_sources([skipped]).consistency_issues() == []
+    assert PipelineMetrics.from_sources([skipped]).sources_skipped == 1
 
 
 def test_timestamps_are_utc(session: Session) -> None:

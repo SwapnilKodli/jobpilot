@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -88,16 +89,42 @@ class RunRecorder:
         **data: Any,
     ) -> AgentEvent:
         retryable = exc.retryable if isinstance(exc, SourceError) else False
-        record = self.event(
+        return self.failure(
             run_id,
             "error",
+            error_type=type(exc).__name__,
+            message=str(exc),
+            retryable=retryable,
+            attempt=attempt,
+            component=component,
+            correlation_id=correlation_id,
+            **data,
+        )
+
+    def failure(
+        self,
+        run_id: str,
+        event: str,
+        *,
+        error_type: str,
+        message: str,
+        retryable: bool = False,
+        attempt: int | None = None,
+        component: str | None = None,
+        correlation_id: str | None = None,
+        **data: Any,
+    ) -> AgentEvent:
+        """Record an error that is already summarised (e.g. a source's final failure)."""
+        record = self.event(
+            run_id,
+            event,
             level=EventLevel.ERROR,
             component=component,
             correlation_id=correlation_id,
-            message=str(exc),
+            message=message,
             **data,
         )
-        record.error_type = type(exc).__name__
+        record.error_type = error_type
         record.retryable = retryable
         record.attempt = attempt
         run = self._get(run_id)
@@ -105,21 +132,22 @@ class RunRecorder:
         self._s.flush()
         return record
 
-    def finish(
-        self, run_id: str, status: RunStatus, metrics: PipelineMetrics | None = None
-    ) -> AgentRun:
+    def finish(self, run_id: str, status: RunStatus, metrics: BaseModel | None = None) -> AgentRun:
         if status == RunStatus.RUNNING:
             raise ValueError("finish() needs a terminal status")
         run = self._get(run_id)
         if run.status != RunStatus.RUNNING:
             raise PreconditionFailed(f"run {run_id} already finished ({run.status})")
         if metrics is not None:
-            run.metrics = metrics.model_dump(mode="json")
+            run.metrics = self._redactor.redact(metrics.model_dump(mode="json"))
         run.status = status
         run.finished_at = self._clock.now()
         self._s.flush()
         self.event(run_id, "run.finished", status=status.value)
         return run
+
+    def exists(self, run_id: str) -> bool:
+        return self._s.get(AgentRun, run_id) is not None
 
     def metrics(self, run_id: str) -> PipelineMetrics:
         return PipelineMetrics.model_validate(self._get(run_id).metrics or {})
