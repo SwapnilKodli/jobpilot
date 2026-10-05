@@ -109,6 +109,30 @@ class DedupeSettings(_Section):
         return self
 
 
+class RetrySettings(_Section):
+    """Retries apply only to errors a source marks retryable (timeouts, HTTP 429/5xx).
+    A login wall/CAPTCHA (HumanActionRequired) is never retried."""
+
+    max_attempts: int = Field(default=3, ge=1, le=10)
+    backoff_seconds: float = Field(default=2.0, ge=0, le=300)
+    backoff_multiplier: float = Field(default=2.0, ge=1, le=10)
+    max_backoff_seconds: float = Field(default=60.0, ge=0, le=3600)
+    retry_on_timeout: bool = False
+
+    def delay_before(self, attempt: int) -> float:
+        """Seconds to wait before `attempt` (2, 3, ...)."""
+        if attempt <= 1:
+            return 0.0
+        delay = self.backoff_seconds * self.backoff_multiplier ** (attempt - 2)
+        return float(min(delay, self.max_backoff_seconds))
+
+
+class OrchestratorSettings(_Section):
+    source_timeout_seconds: float = Field(default=300.0, gt=0, le=3600)
+    max_results_per_source: int = Field(default=500, ge=1, le=5000)
+    retry: RetrySettings = RetrySettings()
+
+
 class AppSettings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="JOBPILOT_",
@@ -127,6 +151,7 @@ class AppSettings(BaseSettings):
     llm: LLMSettings = LLMSettings()
     secrets: SecretsSettings = SecretsSettings()
     dedupe: DedupeSettings = DedupeSettings()
+    orchestrator: OrchestratorSettings = OrchestratorSettings()
 
     @classmethod
     def settings_customise_sources(

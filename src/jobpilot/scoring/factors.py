@@ -14,7 +14,14 @@ from datetime import datetime
 from typing import Any
 
 from jobpilot.domain.enums import EmploymentType, RemoteStatus
-from jobpilot.pipeline.normalize import normalize_locations, normalize_skills, normalize_title
+from jobpilot.pipeline.normalize import (
+    COUNTRY_PREFIX,
+    REMOTE_PREFERENCE,
+    location_countries,
+    normalize_locations,
+    normalize_skills,
+    normalize_title,
+)
 from jobpilot.scoring.config import ScoringConfig
 from jobpilot.scoring.models import (
     CandidateFacts,
@@ -103,7 +110,7 @@ def role_fit(ctx: Context, w: float) -> Reason:
 def skill_match(ctx: Context, w: float) -> Reason:
     job_skills = normalize_skills(ctx.job.skills, ctx.config.skill_aliases)
     if not job_skills:
-        return _neutral(ctx, "skill_match", w, "Job lists no structured skills")
+        return _neutral(ctx, "skill_match", w, "No skills listed or found in the description")
     matched = [s for s in job_skills if s in ctx.candidate.skills]
     missing = [s for s in job_skills if s not in ctx.candidate.skills]
     coverage = len(matched) / len(job_skills)
@@ -114,7 +121,8 @@ def skill_match(ctx: Context, w: float) -> Reason:
         if matched
         else ReasonTag.MISMATCH
     )
-    explanation = f"Matched {len(matched)}/{len(job_skills)} listed skills"
+    origin = "skills found in the description" if ctx.job.skills_extracted else "listed skills"
+    explanation = f"Matched {len(matched)}/{len(job_skills)} {origin}"
     if matched:
         explanation += f": {', '.join(matched)}"
     if missing:
@@ -122,6 +130,7 @@ def skill_match(ctx: Context, w: float) -> Reason:
     return _r(
         "skill_match", w, coverage, tag, explanation,
         matched=matched, missing=missing, coverage=round(coverage, 3),
+        extracted=ctx.job.skills_extracted,
     )  # fmt: skip
 
 
@@ -182,31 +191,52 @@ def employment_type(ctx: Context, w: float) -> Reason:
     )  # fmt: skip
 
 
+def _describe_preference(pref: str) -> str:
+    if pref == REMOTE_PREFERENCE:
+        return "Remote"
+    if pref.startswith(COUNTRY_PREFIX):
+        return {"in": "India"}.get(pref.removeprefix(COUNTRY_PREFIX), pref)
+    return pref.title()
+
+
 def location(ctx: Context, w: float) -> Reason:
+    """Ranked match against location preferences, which may be cities ("bengaluru"),
+    countries ("country:in") or "remote"."""
     cities, remote_text = normalize_locations(ctx.job.location)
     is_remote = remote_text or ctx.job.remote_status == RemoteStatus.REMOTE
+    countries = location_countries(ctx.job.location, cities)
+    prefs = ctx.criteria.locations
+    rules = ctx.config.location
+    for rank, pref in enumerate(prefs):
+        if pref == REMOTE_PREFERENCE:
+            hit = is_remote
+        elif pref.startswith(COUNTRY_PREFIX):
+            hit = pref.removeprefix(COUNTRY_PREFIX) in countries
+        else:
+            hit = pref in cities
+        if hit:
+            fraction = max(rules.min_preferred_fraction, 1 - rank * rules.rank_decay)
+            label = _describe_preference(pref)
+            if pref.startswith(COUNTRY_PREFIX) and cities:
+                label += f" ({', '.join(sorted(c.title() for c in cities))})"
+            return _r(
+                "location", w, fraction, ReasonTag.PREFERENCE,
+                f"{label} (your #{rank + 1} location preference)",
+                match=pref, rank=rank + 1,
+            )  # fmt: skip
     if is_remote and RemoteStatus.REMOTE in ctx.criteria.remote:
         return _r("location", w, 1.0, ReasonTag.PREFERENCE, "Remote, which you accept", remote=True)
-    if not cities:
+    if not cities and not countries and not is_remote:
         return _neutral(ctx, "location", w, "Job location not stated")
-    prefs = ctx.criteria.locations
     if not prefs:
         return _neutral(ctx, "location", w, "No location preferences set")
-    ranks = sorted(prefs.index(c) for c in cities if c in prefs)
-    if ranks:
-        rank = ranks[0]
-        rules = ctx.config.location
-        fraction = max(rules.min_preferred_fraction, 1 - rank * rules.rank_decay)
-        city = prefs[rank]
-        return _r(
-            "location", w, fraction, ReasonTag.PREFERENCE,
-            f"{city.title()} (your #{rank + 1} location preference)",
-            city=city, rank=rank + 1,
-        )  # fmt: skip
+    where = ", ".join(sorted(c.title() for c in cities)) or (
+        "Remote" if is_remote else ctx.job.location or "unknown"
+    )
     return _r(
         "location", w, 0.0, ReasonTag.MISMATCH,
-        f"{', '.join(sorted(c.title() for c in cities))} not in your preferred locations",
-        cities=sorted(cities),
+        f"{where} is not in your preferred locations",
+        cities=sorted(cities), remote=is_remote,
     )  # fmt: skip
 
 

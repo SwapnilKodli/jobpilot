@@ -84,6 +84,7 @@ def test_strong_match_golden() -> None:
         "matched": ["python", "sql", "javascript"],
         "missing": ["postgresql"],
         "coverage": 0.75,
+        "extracted": False,
     }
     assert result.reason("role_fit").tag == ReasonTag.MATCH
     assert "#1 location preference" in result.reason("location").explanation
@@ -158,7 +159,7 @@ def test_location_rank_decays() -> None:
     first = score(location="Bengaluru").reason("location")
     second = score(location="Hyderabad").reason("location")
     assert first.points > second.points > 0
-    assert second.data == {"city": "hyderabad", "rank": 2}
+    assert second.data == {"match": "hyderabad", "rank": 2}
 
 
 def test_salary_internship_uses_monthly_stipend() -> None:
@@ -244,3 +245,69 @@ def test_candidate_facts_come_only_from_profile() -> None:
     assert facts.graduation_year is None
     assert facts.salary_currency is None
     assert facts.experience_years == 0
+
+
+# ------------------------------------------------- realistic-shot targeting (Phase 4)
+
+TARGET = SearchCriteria.build(
+    SearchProfileConfig(
+        name="t",
+        locations=("Bengaluru", "India", "Remote"),
+        roles=("software_engineer",),
+        employment_types=(EmploymentType.INTERNSHIP, EmploymentType.NEW_GRAD),
+    ),
+    None,
+)
+
+
+def loc(location: str | None, remote: RemoteStatus = RemoteStatus.UNKNOWN) -> Any:
+    j = job(location=location, remote_status=remote)
+    return ScoringEngine(CONFIG).score(j, CANDIDATE, TARGET, NOW).reason("location")
+
+
+def test_location_preferences_accept_country_and_remote() -> None:
+    assert TARGET.locations == ("bengaluru", "country:in", "remote")
+    blr = loc("Bangalore")
+    pune = loc("Pune, Maharashtra")
+    remote = loc("Remote", RemoteStatus.REMOTE)
+    london = loc("London, UK")
+    assert (blr.data["rank"], pune.data["rank"], remote.data["rank"]) == (1, 2, 3)
+    assert blr.points > pune.points > remote.points > 0
+    assert "India (Pune)" in pune.explanation
+    assert london.tag == ReasonTag.MISMATCH
+    assert loc(None).tag == ReasonTag.UNKNOWN
+
+
+def test_india_only_text_matches_country() -> None:
+    assert loc("Anywhere in India").data["match"] == "country:in"
+
+
+def test_seniority_blocker() -> None:
+    blockers = CONFIG.blockers.model_copy(update={"disallowed_title_levels": ("senior", "l3")})
+    cfg = CONFIG.model_copy(update={"blockers": blockers})
+    for title, blocked in [
+        ("Senior Software Engineer", True),
+        ("Software Engineer III", True),
+        ("Software Engineer II", False),
+        ("Software Engineer Intern", False),
+    ]:
+        result = ScoringEngine(cfg).score(job(title=title), CANDIDATE, SearchCriteria(), NOW)
+        assert ("seniority" in {b.rule for b in result.blockers}) is blocked, title
+
+
+def test_extracted_skills_are_labelled() -> None:
+    r = score(skills_extracted=True).reason("skill_match")
+    assert "found in the description" in r.explanation
+    assert r.data["extracted"] is True
+
+
+def test_repository_scoring_config_is_valid() -> None:
+    from pathlib import Path
+
+    from jobpilot.config.loader import load_scoring
+
+    cfg = load_scoring(Path(__file__).resolve().parents[2] / "config" / "scoring.yaml")
+    assert set(cfg.weights.model_dump()) == set(FACTORS)
+    assert "senior" in cfg.blockers.disallowed_title_levels
+    targets = {"ml_engineer", "data_engineer", "data_scientist", "forward_deployed_engineer"}
+    assert targets <= set(cfg.role_synonyms)

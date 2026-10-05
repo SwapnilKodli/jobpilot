@@ -422,7 +422,7 @@ employment_types: [INTERNSHIP, NEW_GRAD]
 max_experience_years: 1
 companies: watchlist:product_startups      # named list in config/companies.yaml
 schedule: "0 8 * * *"                      # used from Phase 12
-selection: { min_score: 65, max_packages_per_run: 5 }
+selection: { min_score: 65, max_application_packages: 5 }
 ```
 
 ---

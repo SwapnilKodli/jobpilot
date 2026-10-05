@@ -40,6 +40,11 @@ class BlockerRules(_Model):
     max_years_over_candidate: float | None = Field(default=2.0, ge=0)
     employment_type_mismatch: bool = True
     excluded_title_keywords: bool = True
+    disallowed_title_levels: tuple[str, ...] = Field(
+        default=(),
+        description="Seniority markers (senior, staff, lead, l3...) that mean 'not a realistic "
+        "match' regardless of keywords",
+    )
     graduation_year_mismatch: bool = False
 
 
@@ -82,12 +87,21 @@ class ScoringConfig(_Model):
     recency: RecencyRules = RecencyRules()
     location: LocationRules = LocationRules()
     skill_aliases: dict[str, str] = Field(default_factory=dict)
+    skill_vocabulary: tuple[str, ...] = Field(
+        default=(),
+        description="Skills recognised when extracting from free-text descriptions",
+    )
     role_synonyms: dict[str, tuple[str, ...]] = Field(default_factory=dict)
 
     @field_validator("skill_aliases")
     @classmethod
     def _fold_aliases(cls, v: dict[str, str]) -> dict[str, str]:
         return {fold(k): fold(val) for k, val in v.items()}
+
+    @field_validator("skill_vocabulary")
+    @classmethod
+    def _fold_vocabulary(cls, v: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(fold(s) for s in v if s.strip()))
 
     @field_validator("role_synonyms")
     @classmethod

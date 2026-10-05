@@ -184,3 +184,15 @@ def test_missing_resume_index_is_empty(tmp_path: Path) -> None:
     assert load_resume_index(tmp_path / "resumes.yaml").variants == ()
     template = load_resume_index(ROOT / "config" / "examples" / "resumes.example.yaml")
     assert template.variants == ()
+
+
+def test_graduation_year_without_inventing_a_month() -> None:
+    profile = CandidateProfile.model_validate({"education": [{"id": "e", "graduation_year": 2027}]})
+    assert profile.graduation_year() == 2027
+    assert profile.education[0].institution is None  # not required, not guessed
+    assert profile.fact_index()["e"] == "2027"
+    assert "education[].graduation or graduation_year" not in completeness_report(profile)
+    with pytest.raises(ValidationError, match="disagrees"):
+        CandidateProfile.model_validate(
+            {"education": [{"id": "e", "graduation": "2026-05", "graduation_year": 2027}]}
+        )

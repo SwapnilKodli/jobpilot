@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from jobpilot.config.models import CompanyEntry, SearchProfileConfig
 from jobpilot.domain.enums import EmploymentType, RemoteStatus
 from jobpilot.domain.jobs import JobDraft, Salary
-from jobpilot.pipeline.normalize import fold, normalize_city, normalize_skills
+from jobpilot.pipeline.normalize import fold, normalize_location_preference, normalize_skills
 from jobpilot.profile.models import CandidateProfile, Preferences
 
 
@@ -73,6 +73,9 @@ class ScoringJob(BaseModel):
     title: str
     description: str | None = None
     skills: tuple[str, ...] = ()
+    skills_extracted: bool = Field(
+        default=False, description="Skills came from the description, not a structured list"
+    )
     employment_type: EmploymentType = EmploymentType.UNKNOWN
     experience_min_years: float | None = None
     experience_text: str | None = None
@@ -90,6 +93,7 @@ class ScoringJob(BaseModel):
             title=draft.title,
             description=draft.description,
             skills=draft.skills,
+            skills_extracted="skills" in draft.source_metadata.get("enriched", ()),
             employment_type=draft.employment_type,
             experience_min_years=draft.experience_min_years,
             experience_text=draft.experience_text,
@@ -141,7 +145,9 @@ class SearchCriteria(BaseModel):
     roles: tuple[str, ...] = ()
     include_keywords: tuple[str, ...] = ()
     exclude_keywords: tuple[str, ...] = ()
-    locations: tuple[str, ...] = Field(default=(), description="normalized city keys, ranked")
+    locations: tuple[str, ...] = Field(
+        default=(), description='ranked: city keys, "country:in", or "remote"'
+    )
     remote: tuple[RemoteStatus, ...] = ()
     employment_types: tuple[EmploymentType, ...] = ()
     max_experience_years: float | None = None
@@ -152,7 +158,7 @@ class SearchCriteria(BaseModel):
     ) -> SearchCriteria:
         prefs = preferences or Preferences()
         locations_raw = (search.locations if search else ()) or prefs.locations
-        cities = [c for c in (normalize_city(loc) for loc in locations_raw) if c]
+        cities = [c for c in (normalize_location_preference(loc) for loc in locations_raw) if c]
         return cls(
             roles=(search.roles if search else ()) or prefs.roles,
             include_keywords=tuple(fold(k) for k in (search.keywords.include if search else ())),

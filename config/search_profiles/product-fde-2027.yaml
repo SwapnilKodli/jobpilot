@@ -1,14 +1,14 @@
 name: product-fde-2027
-description: Product / FDE roles suitable for a CSE student graduating in 2027
-sources: [greenhouse, lever, ashby, adzuna, manual]
+description: Product / FDE / solutions / founding roles for a 2027 graduate
+sources: []                 # empty = every enabled source
 roles: [product_engineer, forward_deployed_engineer, solutions_engineer, founding_engineer]
 keywords:
-  include: [forward deployed, product engineer, solutions engineer, founding engineer]
-  exclude: [senior, staff, principal, director, head of]
-locations: [Bengaluru]
+  exclude: [senior, staff, principal, director, head of, manager]
+locations: [Bengaluru, India, Remote]   # ranked: cities, a country, or Remote
 remote: [REMOTE, HYBRID, ONSITE]
-employment_types: [INTERNSHIP, NEW_GRAD]
+employment_types: [INTERNSHIP, NEW_GRAD, FULL_TIME]
 max_experience_years: 1
+posted_within_days: 30
 selection:
   min_score: 65
-  max_packages_per_run: 5
+  max_application_packages: 5

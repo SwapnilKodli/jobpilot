@@ -1,6 +1,7 @@
 # Job sources and the company registry.
-# Add companies here — no code changes needed. Sources are switched on as their
-# connectors are implemented and their terms are reviewed.
+# Add companies here — no code changes needed. A source runs only when it is enabled
+# here AND implemented AND listed by the search profile being run (or the profile lists
+# no sources). Per-source limits override `orchestrator` in settings.yaml.
 
 sources:
   greenhouse:            # public Job Board API      (connector: Phase 5)
@@ -11,11 +12,13 @@ sources:
     enabled: false
   adzuna:                # official API; needs keyring secrets adzuna/app_id + adzuna/app_key
     enabled: false
+    max_attempts: 3
+    timeout_seconds: 120
     options:
       country: in
       results_per_page: 50
-  manual:                # you paste a URL or job text
-    enabled: true
+  manual:                # you paste a URL or text (`jobpilot import`, later phase) — not a discovery source
+    enabled: false
 
 # companies:
 #   - name: Example Co

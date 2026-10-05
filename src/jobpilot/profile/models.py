@@ -99,15 +99,41 @@ class Identity(_Model):
 
 
 class Education(_Dated):
+    """Partial entries are fine: state what you know, leave the rest empty.
+
+    ``graduation_year`` exists so a year can be recorded without inventing a month;
+    if ``graduation`` (YYYY-MM) is also given, the two must agree.
+    """
+
     id: FactId
-    institution: NonEmpty
+    institution: str | None = None
     degree: str | None = None
     field_of_study: str | None = None
     graduation: YearMonth | None = None
+    graduation_year: int | None = Field(default=None, ge=1950, le=2100)
     graduation_is_expected: bool | None = None
     grade: str | None = Field(default=None, description="GPA/CGPA/percentage exactly as stated")
     coursework: tuple[str, ...] = ()
     bullets: tuple[Bullet, ...] = ()
+
+    @model_validator(mode="after")
+    def _graduation_consistent(self) -> Self:
+        if (
+            self.graduation
+            and self.graduation_year
+            and int(self.graduation[:4]) != self.graduation_year
+        ):
+            raise ValueError(
+                f"graduation {self.graduation} disagrees with "
+                f"graduation_year {self.graduation_year}"
+            )
+        return self
+
+    @property
+    def stated_graduation_year(self) -> int | None:
+        if self.graduation:
+            return int(self.graduation[:4])
+        return self.graduation_year
 
 
 class Experience(_Dated):
@@ -206,7 +232,8 @@ class CandidateProfile(_Model):
     def iter_facts(self) -> Iterator[tuple[str, str]]:
         """Every citable fact as (id, text)."""
         for edu in self.education:
-            parts = [edu.degree, edu.field_of_study, edu.institution, edu.graduation]
+            grad = edu.graduation or (str(edu.graduation_year) if edu.graduation_year else None)
+            parts = [edu.degree, edu.field_of_study, edu.institution, grad]
             yield edu.id, ", ".join(p for p in parts if p)
             for b in edu.bullets:
                 yield b.id, b.text
@@ -232,7 +259,7 @@ class CandidateProfile(_Model):
 
     def graduation_year(self) -> int | None:
         """Year of the latest stated graduation, or None if none is stated."""
-        years = [int(e.graduation[:4]) for e in self.education if e.graduation]
+        years = [y for e in self.education if (y := e.stated_graduation_year) is not None]
         return max(years) if years else None
 
     def full_time_experience_years(self, as_of: date) -> float:

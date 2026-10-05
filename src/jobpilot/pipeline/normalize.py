@@ -223,6 +223,56 @@ def normalize_locations(raw: str | None) -> tuple[frozenset[str], bool]:
     return frozenset(cities), remote
 
 
+INDIAN_CITIES: Final = frozenset(
+    {
+        *_CITY_ALIASES.values(),
+        "ahmedabad",
+        "chandigarh",
+        "coimbatore",
+        "indore",
+        "jaipur",
+        "kochi",
+        "lucknow",
+        "mohali",
+        "mysuru",
+        "nagpur",
+        "thiruvananthapuram",
+        "vadodara",
+        "visakhapatnam",
+    }
+)
+_INDIA_TEXT: Final = re.compile(
+    r"(?i)\b(india|bharat|karnataka|maharashtra|telangana|tamil nadu|haryana|uttar pradesh"
+    r"|kerala|gujarat|west bengal)\b"
+)
+
+#: Location preference tokens (beyond city keys).
+REMOTE_PREFERENCE: Final = "remote"
+COUNTRY_PREFIX: Final = "country:"
+_COUNTRY_NAMES: Final[Mapping[str, str]] = {"india": "in", "bharat": "in"}
+
+
+def location_countries(raw: str | None, cities: frozenset[str]) -> frozenset[str]:
+    """ISO-ish country codes a location refers to. Only India is recognised today; an
+    unrecognised place yields nothing rather than a guess."""
+    if any(c in INDIAN_CITIES for c in cities) or (raw and _INDIA_TEXT.search(raw)):
+        return frozenset({"in"})
+    return frozenset()
+
+
+def normalize_location_preference(text: str) -> str | None:
+    """``"Bangalore"`` -> ``"bengaluru"``, ``"India"`` -> ``"country:in"``,
+    ``"Remote"`` -> ``"remote"``."""
+    key = fold(re.sub(r"[^\w\s]", " ", text))
+    if not key:
+        return None
+    if _REMOTE_WORDS.fullmatch(key):
+        return REMOTE_PREFERENCE
+    if key in _COUNTRY_NAMES:
+        return COUNTRY_PREFIX + _COUNTRY_NAMES[key]
+    return normalize_city(key)
+
+
 # ---------------------------------------------------------------------------- url
 
 _TRACKING_PARAMS: Final = frozenset(

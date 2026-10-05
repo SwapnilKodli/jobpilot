@@ -20,7 +20,8 @@ education: []
 #    degree:
 #    field_of_study:
 #    start: YYYY-MM
-#    graduation: YYYY-MM
+#    graduation: YYYY-MM          # or, if you only want to state the year:
+#    graduation_year: 2027
 #    graduation_is_expected: true
 #    grade:
 #    coursework: []

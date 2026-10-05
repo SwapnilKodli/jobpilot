@@ -35,3 +35,14 @@ secrets:
 dedupe:
   fuzzy_duplicate_threshold: 95
   fuzzy_possible_threshold: 85
+
+# Source execution. Per-source overrides live in config/sources.yaml.
+orchestrator:
+  source_timeout_seconds: 300     # wall-clock limit for one source's discovery
+  max_results_per_source: 500
+  retry:
+    max_attempts: 3               # then give up on that source and continue with the rest
+    backoff_seconds: 2
+    backoff_multiplier: 2
+    max_backoff_seconds: 60
+    retry_on_timeout: false

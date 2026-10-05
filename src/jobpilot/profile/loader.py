@@ -41,7 +41,7 @@ def completeness_report(profile: CandidateProfile) -> list[str]:
     if not profile.education:
         missing.append("education")
     elif profile.graduation_year() is None:
-        missing.append("education[].graduation")
+        missing.append("education[].graduation or graduation_year")
     if not profile.skills.all():
         missing.append("skills")
     if not (profile.experience or profile.projects):

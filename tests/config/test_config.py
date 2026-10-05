@@ -18,10 +18,13 @@ def test_repository_config_loads() -> None:
     bundle = load_config(ROOT)
     assert bundle.settings.llm.enabled is False
     assert bundle.settings.dashboard.host == "127.0.0.1"
-    assert set(bundle.search_profiles) == {"product-fde-2027", "swe-bangalore"}
-    assert bundle.sources.is_enabled("manual")
+    assert set(bundle.search_profiles) == {"product-fde-2027", "swe-2027", "ai-ml-data-2027"}
+    assert not bundle.sources.is_enabled("manual")  # an import flow, not a discovery source
     assert not bundle.sources.is_enabled("adzuna")
     assert bundle.scoring.skill_aliases["js"] == "javascript"
+    assert "c++" in bundle.scoring.skill_vocabulary
+    assert "rest" not in bundle.scoring.skill_vocabulary  # ordinary English word
+    assert bundle.settings.orchestrator.retry.max_attempts >= 1
 
 
 def test_env_overrides_yaml(monkeypatch: pytest.MonkeyPatch) -> None:

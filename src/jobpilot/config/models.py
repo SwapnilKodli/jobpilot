@@ -57,8 +57,13 @@ class CompanyEntry(_Model):
 
 
 class SourceSettings(_Model):
+    """Per-source switches. Unset limits fall back to ``orchestrator`` in settings.yaml."""
+
     enabled: bool = False
     max_requests_per_second: float | None = Field(default=None, gt=0, le=2)
+    timeout_seconds: float | None = Field(default=None, gt=0, le=3600)
+    max_attempts: int | None = Field(default=None, ge=1, le=10)
+    max_results: int | None = Field(default=None, ge=1, le=5000)
     options: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -115,8 +120,11 @@ class KeywordRules(_Model):
 
 
 class SelectionPolicy(_Model):
+    """How many jobs a search may shortlist. The limit caps the *pending* queue for this
+    search (shortlisted, not yet decided), so re-running a search never piles up more."""
+
     min_score: float = Field(default=65, ge=0, le=100)
-    max_packages_per_run: int = Field(default=5, ge=0, le=50)
+    max_application_packages: int = Field(default=5, ge=0, le=50)
 
 
 class SearchProfileConfig(_Model):

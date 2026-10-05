@@ -1,6 +1,9 @@
 # Deterministic scoring. Every factor yields machine-readable reasons.
 # Score = sum(points) / sum(weights) * 100. Missing job data earns neutral_fraction of a
 # factor's weight (tag UNKNOWN) — it is neither rewarded nor punished.
+#
+# Blockers answer "is this a realistic shot at all?". They never change the number;
+# they keep a job out of automatic selection while leaving it visible.
 version: 1
 
 weights:
@@ -18,11 +21,14 @@ weights:
 neutral_fraction: 0.5
 high_fit_threshold: 70
 
-blockers:                       # blocked jobs stay visible but are never auto-shortlisted
-  max_years_over_candidate: 2   # job's minimum years minus yours
+blockers:
+  max_years_over_candidate: 2   # job's minimum years minus your full-time years
   employment_type_mismatch: true
   excluded_title_keywords: true
-  graduation_year_mismatch: false
+  # Seniority markers that make a role unrealistic for a 2027 graduate.
+  # l3+ = "Engineer III" and above; l1/l2 are often entry-level ladders.
+  disallowed_title_levels: [senior, staff, principal, lead, head, director, vp, l3, l4, l5, l6]
+  graduation_year_mismatch: false   # set true to block postings aimed at other batches
 
 experience:
   full_credit_gap_years: 0
@@ -50,14 +56,37 @@ skill_aliases:
   py: python
   gcp: google cloud
   ml: machine learning
+  llms: llm
+  large language models: llm
+  genai: generative ai
+  nlp: natural language processing
+  amazon web services: aws
+  next.js: nextjs
+
+# Terms recognised when extracting skills from free-text descriptions (whole-word,
+# case-insensitive). Words that are also ordinary English ("go", "r", "rest", "express",
+# "spring", "excel") are deliberately left out or written in an unambiguous form.
+skill_vocabulary: [
+  python, java, javascript, typescript, c++, c#, golang, rust, kotlin, swift, scala, ruby, php, sql,
+  bash, html, css,
+  react, nextjs, angular, vue, node.js, express.js, django, flask, fastapi, spring boot, ruby on rails,
+  graphql, rest api, restful, grpc,
+  postgresql, mysql, mongodb, redis, sqlite, elasticsearch, kafka, spark, airflow, dbt, snowflake,
+  bigquery, pandas, numpy,
+  aws, azure, google cloud, docker, kubernetes, terraform, linux, git, ci/cd,
+  machine learning, deep learning, pytorch, tensorflow, scikit-learn, llm, generative ai,
+  natural language processing, computer vision, langchain, rag, data analysis, statistics,
+  tableau, power bi,
+  system design, distributed systems, microservices, data structures, algorithms,
+]
 
 role_synonyms:
-  software_engineer: [software engineer, software developer, software development engineer, sde, backend engineer, frontend engineer, full stack engineer, fullstack engineer]
+  software_engineer: [software engineer, software developer, software development engineer, sde, backend engineer, backend developer, frontend engineer, frontend developer, full stack engineer, full stack developer, fullstack engineer, fullstack developer]
   product_engineer: [product engineer]
-  forward_deployed_engineer: [forward deployed engineer, forward deployed software engineer, fde, deployment engineer]
-  solutions_engineer: [solutions engineer, solution engineer, customer engineer, implementation engineer]
-  founding_engineer: [founding engineer]
-  data_engineer: [data engineer]
-  ml_engineer: [machine learning engineer, ml engineer, ai engineer, applied ai engineer]
-  data_scientist: [data scientist, data analyst]
+  forward_deployed_engineer: [forward deployed engineer, forward deployed software engineer, fde, deployment engineer, deployed engineer]
+  solutions_engineer: [solutions engineer, solution engineer, customer engineer, implementation engineer, sales engineer, technical solutions engineer]
+  founding_engineer: [founding engineer, founding software engineer, founding member of technical staff]
+  ml_engineer: [machine learning engineer, ml engineer, ai engineer, applied ai engineer, applied scientist, ai/ml engineer, llm engineer, genai engineer, research engineer]
+  data_engineer: [data engineer, analytics engineer, data platform engineer]
+  data_scientist: [data scientist, data analyst, business analyst, product analyst, decision scientist]
   product_manager: [product manager, associate product manager, apm]

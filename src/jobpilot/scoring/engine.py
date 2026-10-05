@@ -16,7 +16,7 @@ from datetime import datetime
 
 from jobpilot.domain.clock import ensure_utc
 from jobpilot.domain.enums import EmploymentType
-from jobpilot.pipeline.normalize import normalize_title
+from jobpilot.pipeline.normalize import extract_levels, normalize_title
 from jobpilot.scoring.config import ScoringConfig
 from jobpilot.scoring.factors import FACTORS, Context
 from jobpilot.scoring.models import (
@@ -109,6 +109,17 @@ class ScoringEngine:
                         rule="excluded_keyword",
                         explanation=f"Title contains excluded keyword(s): {', '.join(hits)}",
                         data={"keywords": hits},
+                    )
+                )
+        if rules.disallowed_title_levels:
+            levels = extract_levels(normalize_title(ctx.job.title))
+            hits = sorted(levels & set(rules.disallowed_title_levels))
+            if hits:
+                out.append(
+                    Blocker(
+                        rule="seniority",
+                        explanation=f"Title is {', '.join(hits)}-level, above your current level",
+                        data={"levels": hits},
                     )
                 )
         if rules.graduation_year_mismatch:

@@ -1,0 +1,14 @@
+name: ai-ml-data-2027
+description: AI/ML and data roles (ML/AI engineer, data engineer, data scientist/analyst) for a 2027 graduate
+sources: []
+roles: [ml_engineer, data_engineer, data_scientist]
+keywords:
+  exclude: [senior, staff, principal, lead, manager, director]
+locations: [Bengaluru, India, Remote]
+remote: [REMOTE, HYBRID, ONSITE]
+employment_types: [INTERNSHIP, NEW_GRAD, FULL_TIME]
+max_experience_years: 1
+posted_within_days: 30
+selection:
+  min_score: 65
+  max_application_packages: 5

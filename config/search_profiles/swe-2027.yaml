@@ -1,0 +1,14 @@
+name: swe-2027
+description: Software engineering internships / new-grad roles, Bangalore first
+sources: []
+roles: [software_engineer, founding_engineer]
+keywords:
+  exclude: [senior, staff, principal, lead, manager, director]
+locations: [Bengaluru, India, Remote]
+remote: [HYBRID, ONSITE, REMOTE]
+employment_types: [INTERNSHIP, NEW_GRAD, FULL_TIME]
+max_experience_years: 1
+posted_within_days: 30
+selection:
+  min_score: 65
+  max_application_packages: 5
