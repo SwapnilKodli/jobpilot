@@ -32,3 +32,22 @@ def fresh_redactor() -> Any:
     from jobpilot.security.redaction import Redactor
 
     return Redactor()
+
+
+@pytest.fixture
+def engine(tmp_path: Any) -> Any:
+    from jobpilot.storage.db import create_schema, make_engine
+
+    eng = make_engine(tmp_path / "test.db")
+    create_schema(eng)
+    yield eng
+    eng.dispose()
+
+
+@pytest.fixture
+def session(engine: Any) -> Any:
+    from jobpilot.storage.db import make_session_factory
+
+    factory = make_session_factory(engine)
+    with factory() as s:
+        yield s
