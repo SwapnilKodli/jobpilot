@@ -13,11 +13,15 @@ Personal job-search orchestrator. Read `docs/ARCHITECTURE.md` and `docs/PHASE3_D
 ## Layering
 - `sources/` must not import `storage/` or `services/`.
 - Only `services/applications.py` changes `Application.status`; only `services/jobs.py` changes `Job.status`.
+- `orchestrator/` sequences pure stages and services; it holds no source-specific logic and never uses `Actor.USER`.
+- Error text from sources is untrusted and may contain credentials: redact it (`REDACTOR.redact_text`) before storing or returning it.
 - Pure modules (`domain/`, `pipeline/`, `scoring/`) do no I/O and take time from a `Clock`/`now` argument.
 
 ## Commands
 ```bash
 uv sync
-uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+uv run ruff check . && uv run ruff format --check . && uv run mypy --strict && uv run pytest
+uv run alembic -x db_url=sqlite+pysqlite:///<scratch>/c.db upgrade head && uv run alembic -x db_url=sqlite+pysqlite:///<scratch>/c.db check
+uv run jobpilot run --dry-run -p <profile>     # exercises the whole pipeline, saves nothing
 uv run alembic revision --autogenerate -m "..."   # then hand-review; SQLite triggers live in storage/ddl.py
 ```

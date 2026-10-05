@@ -5,39 +5,47 @@ score them with transparent deterministic rules, prepare application materials, 
 **human approval**. JobPilot never submits an application on its own and never bypasses CAPTCHA, MFA, rate
 limits or a platform's terms.
 
-Status: **Phase 3** — core data model, state machines, interfaces, scoring and deduplication. No live sources,
-LLM or UI yet. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/PHASE3_DESIGN.md`](docs/PHASE3_DESIGN.md).
+Status: **Phase 4** — deterministic orchestrator, enrichment, scoring/selection, run audit and CLI.
+No live source connectors yet (Phase 5), no LLM, no UI.
+Docs: [`docs/USAGE.md`](docs/USAGE.md) (how to run it) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
+[`docs/PHASE3_DESIGN.md`](docs/PHASE3_DESIGN.md).
 
 ## Setup
 
 ```bash
 uv sync
-uv run alembic upgrade head        # creates data/jobpilot.db
+uv run jobpilot --help             # the database is created/migrated on first run
+```
+
+## Commands
+
+```bash
+uv run jobpilot run [-p PROFILE] [--dry-run] [--json] [-v]
+uv run jobpilot runs [RUN_ID]
+uv run jobpilot secrets set NAME        # e.g. adzuna/app_key — hidden prompt, stored in Credential Manager
+uv run jobpilot secrets check NAME
 ```
 
 ## Where things live
 
 | What | Where | In git? |
 |---|---|---|
-| App settings | `config/settings.yaml` (override with `JOBPILOT_*` env vars) | yes |
+| App settings (incl. retries/timeouts) | `config/settings.yaml` (override with `JOBPILOT_*` env vars) | yes |
 | Sources & company registry | `config/sources.yaml` | yes |
-| Scoring weights | `config/scoring.yaml` | yes |
+| Scoring weights, blockers, skill vocabulary | `config/scoring.yaml` | yes |
 | Search profiles | `config/search_profiles/*.yaml` | yes |
-| Your profile (source of truth) | `data/profile/profile.yaml` — start from `config/examples/profile.example.yaml` | **no** |
-| Resume files + variant index | `data/resumes/` — start from `config/examples/resumes.example.yaml` | **no** |
+| Your profile (source of truth) | `data/profile/profile.yaml` — template `config/examples/profile.example.yaml` | **no** |
+| Resume files + variant index | `data/resumes/` — template `config/examples/resumes.example.yaml` | **no** |
+| Database, logs | `data/jobpilot.db`, `data/logs/` | **no** |
 | Secrets | Windows Credential Manager, service `jobpilot` | **no** |
-
-Store a secret (example, for when the Adzuna connector lands):
-
-```bash
-uv run python -c "import keyring, getpass; keyring.set_password('jobpilot', 'adzuna/app_key', getpass.getpass())"
-```
 
 ## Checks
 
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy
+uv run mypy --strict
 uv run pytest
+uv run alembic -x db_url=sqlite+pysqlite:///<scratch>/check.db upgrade head
+uv run alembic -x db_url=sqlite+pysqlite:///<scratch>/check.db check
 ```
