@@ -1,0 +1,77 @@
+# ---------------------------------------------------------------------------
+# PERSONAL DATA & SECRETS — never committed.
+# data/ holds the candidate profile, resumes, the SQLite database (which contains
+# jobs, applications and profile snapshots) and logs.
+# ---------------------------------------------------------------------------
+/data/
+!/data/.gitkeep
+
+# Any stray copies of personal documents or databases anywhere in the tree.
+profile.yaml
+resumes.yaml
+*.pdf
+*.docx
+*.doc
+*.odt
+*.rtf
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Secrets / credentials. Secrets belong in Windows Credential Manager (keyring).
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+credentials*.json
+client_secret*.json
+token*.json
+*.token
+secrets.*
+!src/jobpilot/security/secrets.py
+!tests/security/test_secrets.py
+
+# Browser profiles / sessions (future human-assisted flows)
+browser-profile/
+*.har
+cookies*
+
+# Logs and exports
+*.log
+*.jsonl
+logs/
+exports/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+coverage.json
+htmlcov/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code local settings
+.claude/settings.local.json

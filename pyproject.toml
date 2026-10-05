@@ -1,0 +1,69 @@
+[project]
+name = "jobpilot"
+version = "0.1.0"
+description = "Personal job-search orchestration with deterministic scoring and human-approved applications."
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "Proprietary" }
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+    "alembic>=1.14",
+    "keyring>=25.5",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "python-ulid>=3.0",
+    "pyyaml>=6.0",
+    "rapidfuzz>=3.10",
+    "sqlalchemy>=2.0.36",
+    "structlog>=24.4",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.18",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.14",
+    "types-pyyaml>=6.0.12.20260906",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jobpilot"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra --strict-markers --strict-config"
+testpaths = ["tests"]
+pythonpath = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S", "PT", "N", "C4", "DTZ", "RET"]
+ignore = [
+    "S101",   # assert is fine in tests and for type narrowing
+    "RUF012", # mutable class attrs: SQLAlchemy/pydantic idioms
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S311", "DTZ001"]
+"src/jobpilot/storage/migrations/**" = ["N999", "E501"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+mypy_path = ["src", "tests"]
+packages = ["jobpilot"]
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["keyring", "keyring.*"]
+ignore_missing_imports = true
