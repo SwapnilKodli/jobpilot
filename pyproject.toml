@@ -44,12 +44,14 @@ pythonpath = ["tests"]
 line-length = 100
 target-version = "py313"
 src = ["src", "tests"]
+extend-exclude = ["docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S", "PT", "N", "C4", "DTZ", "RET"]
 ignore = [
     "S101",   # assert is fine in tests and for type narrowing
     "RUF012", # mutable class attrs: SQLAlchemy/pydantic idioms
+    "N818",   # domain exception names (SecretAccessDenied) read better without "Error"
 ]
 
 [tool.ruff.lint.per-file-ignores]
