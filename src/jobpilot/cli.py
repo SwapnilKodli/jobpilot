@@ -35,7 +35,6 @@ from jobpilot.domain.enums import RunStatus
 from jobpilot.domain.errors import ConfigError, NotFoundError, SecretBackendError
 from jobpilot.observability.logging import configure_logging
 from jobpilot.orchestrator.history import list_runs, load_run, resolve_run_id
-from jobpilot.orchestrator.http import no_http
 from jobpilot.orchestrator.manager import HttpFactory, Manager, RunResult
 from jobpilot.orchestrator.summary import can_encode, format_duration, render_run
 from jobpilot.security.secrets import (
@@ -46,6 +45,8 @@ from jobpilot.security.secrets import (
     env_var_for,
     validate_secret_name,
 )
+from jobpilot.sources.catalog import default_registry as catalog_registry
+from jobpilot.sources.http import polite_http_factory
 from jobpilot.sources.registry import SourceRegistry
 from jobpilot.storage.db import make_engine, make_session_factory, upgrade_to_head
 
@@ -60,8 +61,7 @@ class ExitCode(IntEnum):
 
 
 def default_registry() -> SourceRegistry:
-    """Connectors register here as they are implemented (Phase 5+)."""
-    return SourceRegistry()
+    return catalog_registry()
 
 
 def default_secrets(settings: AppSettings) -> SecretProvider:
@@ -76,7 +76,7 @@ class Deps:
     """Injection points (tests swap in fake sources, keyring and clock)."""
 
     registry_factory: Callable[[], SourceRegistry] = default_registry
-    http_factory: HttpFactory = no_http
+    http_factory: HttpFactory | None = None  # None: the polite HTTP client from settings
     secrets_factory: Callable[[AppSettings], SecretProvider] = default_secrets
     keyring_factory: Callable[[AppSettings], KeyringSecretProvider] = field(
         default=lambda s: KeyringSecretProvider(s.secrets.keyring_service)
@@ -244,7 +244,7 @@ def build_app(deps: Deps | None = None) -> typer.Typer:
                 factory,
                 state.deps.registry_factory(),
                 state.deps.secrets_factory(bundle.settings),
-                http_factory=state.deps.http_factory,
+                http_factory=state.deps.http_factory or polite_http_factory(bundle.settings.http),
                 clock=state.deps.clock,
                 sleep=state.deps.sleep,
             )

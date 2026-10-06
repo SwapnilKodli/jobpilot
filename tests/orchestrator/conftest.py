@@ -65,6 +65,7 @@ class Env:
     sleeps: list[float] = field(default_factory=list)
     with_profile: bool = True
     http: Any = None
+    companies: list[dict[str, Any]] = field(default_factory=list)
     _factory: sessionmaker[Session] | None = None
 
     @property
@@ -103,7 +104,9 @@ class Env:
         return ConfigBundle(
             root=self.root,
             settings=settings,
-            sources=SourcesConfig.model_validate({"sources": self.source_settings}),
+            sources=SourcesConfig.model_validate(
+                {"sources": self.source_settings, "companies": self.companies}
+            ),
             scoring=ScoringConfig.model_validate(SCORING),
             search_profiles={search.name: search},
         )

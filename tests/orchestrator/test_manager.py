@@ -541,3 +541,50 @@ def test_server_retry_after_is_honoured(env: Env) -> None:
     result = env.run()
     assert source_metrics(result, "alpha").outcome == SourceOutcome.SUCCEEDED
     assert env.sleeps == [30]
+
+
+def test_real_connectors_end_to_end(env: Env) -> None:
+    """Greenhouse + Lever + Ashby through the whole pipeline (fixtures, no network)."""
+    from jobpilot.sources.ats.ashby import AshbySource
+    from jobpilot.sources.ats.greenhouse import GreenhouseSource
+    from jobpilot.sources.ats.lever import LeverSource
+    from tests.sources.ats_fixtures import ASHBY_BOARD, GREENHOUSE_BOARD, LEVER_BOARD, RouterHttp
+
+    env.http = RouterHttp(
+        {
+            "https://boards-api.greenhouse.io/v1/boards/exampleco/jobs": GREENHOUSE_BOARD,
+            "https://api.lever.co/v0/postings/exampleco": LEVER_BOARD,
+            "https://api.ashbyhq.com/posting-api/job-board/exampleco": ASHBY_BOARD,
+        }
+    )
+    env.companies = [
+        {
+            "name": "Example Co",
+            "tags": ["startup"],
+            "boards": [
+                {"ats": "greenhouse", "board": "exampleco"},
+                {"ats": "lever", "board": "exampleco"},
+                {"ats": "ashby", "board": "exampleco"},
+            ],
+        }
+    ]
+    env.search = {
+        "roles": ["software_engineer"],
+        "keywords": {"include": ["software engineer", "forward deployed", "product engineer"]},
+    }
+    for source in (GreenhouseSource(), LeverSource(), AshbySource()):
+        env.add(source)
+    result = env.run()
+    assert result.status == RunStatus.SUCCEEDED
+    by = {s.source: s for s in result.metrics.per_source}
+    assert (by["greenhouse"].listings_discovered, by["greenhouse"].out_of_scope) == (2, 1)  # AE
+    assert (by["lever"].listings_discovered, by["lever"].new_jobs) == (2, 2)
+    assert (by["ashby"].listings_discovered, by["ashby"].out_of_scope) == (2, 1)  # ML intern
+    assert result.metrics.new_jobs == 4
+    assert result.metrics.consistency_issues() == []
+    fde = env.query(
+        lambda s: s.scalars(select(m.Job).where(m.Job.title == "Forward Deployed Engineer")).one()
+    )
+    assert {"python", "sql"} <= set(fde.skills)  # extracted from the HTML description
+    assert fde.experience_max_years == 1
+    assert env.run().metrics.previously_seen == 4  # idempotent against real connectors

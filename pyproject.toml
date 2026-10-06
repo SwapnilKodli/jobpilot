@@ -43,6 +43,9 @@ packages = ["src/jobpilot"]
 minversion = "8.0"
 addopts = "-ra --strict-markers --strict-config"
 testpaths = ["tests"]
+markers = [
+    "live: calls real public APIs; skipped unless JOBPILOT_LIVE_TESTS=1",
+]
 pythonpath = ["tests"]
 
 [tool.ruff]

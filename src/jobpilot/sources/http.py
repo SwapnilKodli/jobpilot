@@ -29,7 +29,10 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from jobpilot.config.models import SourceSettings
+from jobpilot.config.settings import HttpSettings
 from jobpilot.domain.errors import HumanActionRequired, SourceError, TransientSourceError
+from jobpilot.sources.base import SourceManifest
 
 MAX_RESPONSE_BYTES: Final = 25 * 1024 * 1024
 MAX_RETRY_AFTER_SECONDS: Final = 300.0
@@ -215,3 +218,24 @@ def _host(url: str) -> str:
 def _require_https(url: str) -> None:
     if urlsplit(url).scheme.lower() != "https":
         raise SourceError(f"refusing non-HTTPS URL for {_host(url) or url}")
+
+
+def polite_http_factory(
+    http: HttpSettings,
+) -> Callable[[SourceManifest, SourceSettings], PoliteHttpClient]:
+    """Build one client per source: the stricter of the global, per-source and manifest
+    rate limits, and robots.txt checks when the source declares it respects them."""
+
+    def build(manifest: SourceManifest, settings: SourceSettings) -> PoliteHttpClient:
+        rps = min(
+            manifest.max_requests_per_second,
+            settings.max_requests_per_second or http.default_max_requests_per_second,
+        )
+        return PoliteHttpClient(
+            user_agent=http.user_agent,
+            timeout_seconds=http.timeout_seconds,
+            max_requests_per_second=rps,
+            respect_robots_txt=manifest.respects_robots_txt,
+        )
+
+    return build

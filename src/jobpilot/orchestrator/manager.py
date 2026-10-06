@@ -346,9 +346,14 @@ class _Run:
             clock=self.clock,
             notify=sink,
         )
-        execution = SourceExecutor(self.clock, self.m.sleep, sink).execute(
-            source, query, ctx, limits
-        )
+        try:
+            execution = SourceExecutor(self.clock, self.m.sleep, sink).execute(
+                source, query, ctx, limits
+            )
+        finally:
+            close = getattr(ctx.http, "close", None)
+            if callable(close):
+                close()
         metrics = SourceRunMetrics(
             source=key,
             display_name=manifest.display_name,

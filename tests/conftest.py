@@ -14,7 +14,10 @@ T0 = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
 
 @pytest.fixture(autouse=True)
-def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+def _no_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    if request.node.get_closest_marker("live"):
+        return  # opt-in live tests (JOBPILOT_LIVE_TESTS=1) may use the network
+
     def guard(*_args: Any, **_kwargs: Any) -> None:
         raise RuntimeError("network access is disabled in tests")
 
