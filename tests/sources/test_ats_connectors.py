@@ -97,7 +97,8 @@ def test_greenhouse_normalization(clock: FixedClock) -> None:
     assert fde.posted_at == datetime(2026, 9, 28, 13, 0, tzinfo=UTC)
     assert fde.source_metadata["departments"] == ["Engineering"]
     assert ae.requisition_id is None  # "See Opening ID" is prose, not an id
-    assert ae.company == "Example Co"  # falls back to the configured company name
+    assert fde.company == ae.company == "Example Co"  # configured name, not the board title
+    assert fde.source_metadata["board_name"] == "Example Co Job Board"
 
 
 def test_lever_normalization(clock: FixedClock) -> None:

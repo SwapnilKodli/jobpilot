@@ -588,3 +588,16 @@ def test_real_connectors_end_to_end(env: Env) -> None:
     assert {"python", "sql"} <= set(fde.skills)  # extracted from the HTML description
     assert fde.experience_max_years == 1
     assert env.run().metrics.previously_seen == 4  # idempotent against real connectors
+
+
+def test_result_cap_is_never_silent(env: Env) -> None:
+    env.add(ScriptedSource("alpha", GOOD), max_results=2)
+    result = env.run()
+    assert source_metrics(result, "alpha").listings_discovered == 2
+    capped = env.query(
+        lambda s: s.scalars(
+            select(m.AgentEvent).where(m.AgentEvent.event == "source.result_cap_reached")
+        ).all()
+    )
+    assert len(capped) == 1
+    assert capped[0].level.value == "WARNING"

@@ -179,6 +179,16 @@ class SourceExecutor:
             )
             try:
                 listings = _collect(source, query, ctx, limits)
+                if len(listings) >= limits.max_results:
+                    # Never truncate silently: everything past the cap was not read.
+                    self._emit(
+                        "source.result_cap_reached",
+                        level=EventLevel.WARNING,
+                        source=key,
+                        max_results=limits.max_results,
+                        message=f"stopped at max_results={limits.max_results}; raise it in "
+                        "sources.yaml if this source returns whole job boards",
+                    )
             except DiscoveryTimeout as exc:
                 errors += 1
                 self._emit(

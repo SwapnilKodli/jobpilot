@@ -3,7 +3,8 @@ description: Product / FDE / solutions / founding / founder's-office / technical
 sources: []                 # empty = every enabled source
 roles: [product_engineer, forward_deployed_engineer, solutions_engineer, founding_engineer, founders_office, product_manager]
 keywords:
-  exclude: [senior, staff, principal, director, head of, manager]
+  # not plain "manager": this search includes (associate/technical) product manager roles
+  exclude: [senior, staff, principal, director, head of, engineering manager, senior manager]
 locations: [Bengaluru, India, Remote]   # ranked: cities, a country, or Remote
 remote: [REMOTE, HYBRID, ONSITE]
 employment_types: [INTERNSHIP, NEW_GRAD, FULL_TIME]

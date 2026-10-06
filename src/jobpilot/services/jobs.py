@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from jobpilot.domain.clock import Clock
@@ -59,13 +59,49 @@ class JobService:
         return job
 
     def dedupe_candidates(self, fp: JobFingerprint) -> list[JobFingerprint]:
-        """Stored listings that could match `fp`: same source id, URL, or company."""
-        stmt = select(Job).where(
-            ((Job.source == fp.source) & (Job.source_job_id == fp.source_job_id))
-            | (Job.company_key == fp.company_key)
-            | ((Job.canonical_url == fp.canonical_url) & (Job.canonical_url.is_not(None)))
-        )
-        return [job_fingerprint(j) for j in self._s.scalars(stmt)]
+        """Stored listings that could match `fp`: same source id, URL, or company.
+
+        Reads only the fingerprint columns: loading whole rows (with descriptions) made
+        this the hot spot of a run once a company had hundreds of stored jobs.
+        """
+        conditions = [
+            (Job.source == fp.source) & (Job.source_job_id == fp.source_job_id),
+            Job.company_key == fp.company_key,
+        ]
+        if fp.canonical_url is not None:
+            conditions.append(Job.canonical_url == fp.canonical_url)
+        stmt = select(
+            Job.id,
+            Job.source,
+            Job.source_job_id,
+            Job.company_key,
+            Job.title_key,
+            Job.canonical_url,
+            Job.dedupe_keys,
+            Job.employment_type,
+            Job.duplicate_group_id,
+        ).where(or_(*conditions))
+        out: list[JobFingerprint] = []
+        for row in self._s.execute(stmt):
+            keys = row.dedupe_keys or {}
+            out.append(
+                JobFingerprint(
+                    source=row.source,
+                    source_job_id=row.source_job_id,
+                    company_key=row.company_key,
+                    title_key=row.title_key,
+                    canonical_url=row.canonical_url,
+                    levels=frozenset(keys.get("levels", ())),
+                    team=keys.get("team"),
+                    employment_type=row.employment_type,
+                    cities=frozenset(keys.get("cities", ())),
+                    remote=bool(keys.get("remote", False)),
+                    requisition_id=keys.get("requisition_id"),
+                    job_id=row.id,
+                    group_id=row.duplicate_group_id,
+                )
+            )
+        return out
 
     def ingest(self, draft: JobDraft, decision: DedupeDecision, run_id: str | None) -> IngestResult:
         """Persist a validated draft according to the dedupe decision."""

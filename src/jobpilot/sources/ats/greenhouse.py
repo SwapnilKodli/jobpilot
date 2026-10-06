@@ -80,7 +80,9 @@ class GreenhouseSource:
         return JobDraft(
             source=MANIFEST.key,
             source_job_id=raw.source_job_id,
-            company=job.get("company_name") or raw.payload["company"],
+            # The configured name, not `company_name`: that is the board's display name
+            # ("Rubrik Job Board"), which would also split dedupe keys.
+            company=raw.payload["company"],
             title=job["title"],
             job_url=job["absolute_url"],
             application_url=job["absolute_url"],
@@ -90,6 +92,7 @@ class GreenhouseSource:
             posted_at=parse_iso(job.get("first_published")) or parse_iso(job.get("updated_at")),
             source_metadata={
                 "board": raw.payload["board"],
+                "board_name": job.get("company_name"),
                 "departments": names(job.get("departments")),
                 "offices": names(job.get("offices")),
                 "internal_job_id": job.get("internal_job_id"),

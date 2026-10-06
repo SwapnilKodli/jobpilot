@@ -21,7 +21,7 @@ GREENHOUSE_BOARD: dict[str, Any] = {
             "updated_at": "2026-10-01T10:00:00-04:00",
             "requisition_id": "R-1234",
             "title": "Forward Deployed Engineer",
-            "company_name": "Example Co",
+            "company_name": "Example Co Job Board",  # board display name, not the company
             "first_published": "2026-09-28T09:00:00-04:00",
             "language": "en",
             "content": (

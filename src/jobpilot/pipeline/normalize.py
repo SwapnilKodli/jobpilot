@@ -107,6 +107,8 @@ _LEVEL_TOKENS: Final[Mapping[str, str]] = {
     "graduate": "new_grad",
     "grad": "new_grad",
     "junior": "junior",
+    "intermediate": "mid",
+    "mid": "mid",
     "entry": "junior",
     "senior": "senior",
     "staff": "staff",
@@ -129,6 +131,8 @@ def extract_levels(normalized_title: str) -> frozenset[str]:
     for prev, tok in pairwise(tokens):
         if prev in _ROLE_NOUNS and tok.isdigit() and 1 <= int(tok) <= 6:
             levels.add(f"l{tok}")
+        if prev == "group" and tok in {"product", "engineering", "technical"}:
+            levels.add("group")  # "Group Product Manager": above PM/senior PM
     return frozenset(levels)
 
 
@@ -188,6 +192,15 @@ _CITY_ALIASES: Final[Mapping[str, str]] = {
     "secunderabad": "hyderabad",
     "noida": "noida",
     "greater noida": "noida",
+    "mangalore": "mangaluru",
+    "mangaluru": "mangaluru",
+    "trivandrum": "thiruvananthapuram",
+    "vizag": "visakhapatnam",
+    "cochin": "kochi",
+    "mysore": "mysuru",
+    "baroda": "vadodara",
+    "pondicherry": "puducherry",
+    "bengaluru urban": "bengaluru",
 }
 _REMOTE_WORDS: Final = re.compile(r"(?i)\b(remote|work from home|wfh|anywhere|distributed)\b")
 #: Work-mode qualifiers that often ride along with a city: "Bengaluru (Hybrid)".
@@ -196,11 +209,15 @@ _WORK_MODE_WORDS: Final = re.compile(
 )
 _LOCATION_SPLIT: Final = re.compile(r"\s*(?:;|/|\||\bor\b|\band\b)\s*", re.IGNORECASE)
 _COUNTRY_WORDS: Final = frozenset({"india", "in", "ind", "karnataka", "maharashtra", "telangana"})
+#: Regions that may include India; never treated as a city or as "foreign".
+_OPEN_REGIONS: Final = frozenset(
+    {"apac", "asia", "asia pacific", "global", "worldwide", "international", "multiple locations"}
+)
 
 
 def normalize_city(city: str) -> str | None:
     key = fold(re.sub(r"[^\w\s]", " ", city))
-    if not key or key in _COUNTRY_WORDS:
+    if not key or key in _COUNTRY_WORDS or key in _OPEN_REGIONS:
         return None
     return _CITY_ALIASES.get(key, key)
 
@@ -244,6 +261,37 @@ INDIAN_CITIES: Final = frozenset(
         "thiruvananthapuram",
         "vadodara",
         "visakhapatnam",
+        "thane",
+        "faridabad",
+        "ghaziabad",
+        "bhubaneswar",
+        "bhopal",
+        "surat",
+        "nashik",
+        "madurai",
+        "gandhinagar",
+        "dehradun",
+        "guwahati",
+        "patna",
+        "ranchi",
+        "raipur",
+        "vijayawada",
+        "tiruchirappalli",
+        "goa",
+        "panaji",
+        "kanpur",
+        "varanasi",
+        "amritsar",
+        "ludhiana",
+        "jodhpur",
+        "udaipur",
+        "manipal",
+        "hubli",
+        "belagavi",
+        "kozhikode",
+        "thrissur",
+        "puducherry",
+        "mangaluru",
     }
 )
 _INDIA_TEXT: Final = re.compile(
@@ -263,6 +311,16 @@ def location_countries(raw: str | None, cities: frozenset[str]) -> frozenset[str
     if any(c in INDIAN_CITIES for c in cities) or (raw and _INDIA_TEXT.search(raw)):
         return frozenset({"in"})
     return frozenset()
+
+
+def is_foreign_location(raw: str | None, cities: frozenset[str]) -> bool:
+    """True when the location names places and none of them is in India.
+
+    Conservative in one direction only: an Indian city missing from INDIAN_CITIES (and
+    without a state/"India" in the text) would read as foreign — the job is then blocked
+    for location, never hidden, so the mistake is visible and fixable by adding the city.
+    """
+    return bool(cities) and not location_countries(raw, cities)
 
 
 def normalize_location_preference(text: str) -> str | None:

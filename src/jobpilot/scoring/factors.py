@@ -17,6 +17,7 @@ from jobpilot.domain.enums import EmploymentType, RemoteStatus
 from jobpilot.pipeline.normalize import (
     COUNTRY_PREFIX,
     REMOTE_PREFERENCE,
+    is_foreign_location,
     location_countries,
     normalize_locations,
     normalize_skills,
@@ -210,11 +211,14 @@ def location(ctx: Context, w: float) -> Reason:
     cities, remote_text = normalize_locations(ctx.job.location)
     is_remote = remote_text or ctx.job.remote_status == RemoteStatus.REMOTE
     countries = location_countries(ctx.job.location, cities)
+    # "Remote - Mexico" is remote *for Mexico*: it does not satisfy a Remote preference.
+    foreign = is_foreign_location(ctx.job.location, cities)
+    open_remote = is_remote and not foreign
     prefs = ctx.criteria.locations
     rules = ctx.config.location
     for rank, pref in enumerate(prefs):
         if pref == REMOTE_PREFERENCE:
-            hit = is_remote
+            hit = open_remote
         elif pref.startswith(COUNTRY_PREFIX):
             hit = pref.removeprefix(COUNTRY_PREFIX) in countries
         else:
@@ -229,7 +233,7 @@ def location(ctx: Context, w: float) -> Reason:
                 f"{label} (your #{rank + 1} location preference)",
                 match=pref, rank=rank + 1,
             )  # fmt: skip
-    if is_remote and RemoteStatus.REMOTE in ctx.criteria.remote:
+    if open_remote and RemoteStatus.REMOTE in ctx.criteria.remote:
         return _r("location", w, 1.0, ReasonTag.PREFERENCE, "Remote, which you accept", remote=True)
     if not cities and not countries and not is_remote:
         return _neutral(ctx, "location", w, "Job location not stated")
@@ -238,10 +242,14 @@ def location(ctx: Context, w: float) -> Reason:
     where = ", ".join(sorted(c.title() for c in cities)) or (
         "Remote" if is_remote else ctx.job.location or "unknown"
     )
+    why = (
+        f"Remote, but restricted to {where}"
+        if is_remote and foreign
+        else f"{where} is not in your preferred locations"
+    )
     return _r(
-        "location", w, 0.0, ReasonTag.MISMATCH,
-        f"{where} is not in your preferred locations",
-        cities=sorted(cities), remote=is_remote,
+        "location", w, 0.0, ReasonTag.MISMATCH, why,
+        cities=sorted(cities), remote=is_remote, foreign=foreign,
     )  # fmt: skip
 
 

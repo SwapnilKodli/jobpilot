@@ -122,6 +122,12 @@ class ScoringEngine:
                         data={"levels": hits},
                     )
                 )
+        if rules.location_mismatch:
+            loc = next((r for r in reasons if r.factor == "location"), None)
+            if loc is not None and loc.tag == "MISMATCH":
+                out.append(
+                    Blocker(rule="location", explanation=loc.explanation, data=dict(loc.data))
+                )
         if rules.graduation_year_mismatch:
             edu = next((r for r in reasons if r.factor == "education"), None)
             if edu is not None and edu.tag == "MISMATCH":

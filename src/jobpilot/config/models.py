@@ -63,7 +63,7 @@ class SourceSettings(_Model):
     max_requests_per_second: float | None = Field(default=None, gt=0, le=2)
     timeout_seconds: float | None = Field(default=None, gt=0, le=3600)
     max_attempts: int | None = Field(default=None, ge=1, le=10)
-    max_results: int | None = Field(default=None, ge=1, le=5000)
+    max_results: int | None = Field(default=None, ge=1, le=100_000)
     options: dict[str, Any] = Field(default_factory=dict)
 
 

@@ -27,8 +27,12 @@ blockers:
   excluded_title_keywords: true
   # Seniority markers that make a role unrealistic for a 2027 graduate.
   # l3+ = "Engineer III" and above; l1/l2 are often entry-level ladders.
-  disallowed_title_levels: [senior, staff, principal, lead, head, director, vp, l3, l4, l5, l6]
+  disallowed_title_levels: [senior, staff, principal, lead, head, director, vp, group, mid, l3, l4, l5, l6]
   graduation_year_mismatch: false   # set true to block postings aimed at other batches
+  # Jobs located only outside your preferred locations (e.g. on-site in London, or
+  # "Remote - US") are blocked: not a realistic shot without relocation/work permits.
+  # Set false when you start looking internationally.
+  location_mismatch: true
 
 experience:
   full_credit_gap_years: 0

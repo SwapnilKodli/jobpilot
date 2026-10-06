@@ -129,7 +129,7 @@ class RetrySettings(_Section):
 
 class OrchestratorSettings(_Section):
     source_timeout_seconds: float = Field(default=300.0, gt=0, le=3600)
-    max_results_per_source: int = Field(default=500, ge=1, le=5000)
+    max_results_per_source: int = Field(default=500, ge=1, le=100_000)
     retry: RetrySettings = RetrySettings()
 
 

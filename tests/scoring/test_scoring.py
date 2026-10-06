@@ -356,3 +356,44 @@ def test_scoring_ignores_unverified_skills() -> None:
     # without any provenance, nothing counts (fail-closed)
     bare = CandidateProfile.model_validate({"skills": {"languages": ["Python"]}})
     assert CandidateFacts.from_profile(bare, NOW.date()).skills == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("location", "remote", "tag", "blocked"),
+    [
+        ("Bangalore", RemoteStatus.ONSITE, ReasonTag.PREFERENCE, False),
+        ("Remote", RemoteStatus.REMOTE, ReasonTag.PREFERENCE, False),
+        ("Remote - APAC", RemoteStatus.REMOTE, ReasonTag.PREFERENCE, False),  # may include India
+        ("Mexico", RemoteStatus.REMOTE, ReasonTag.MISMATCH, True),  # remote *for Mexico*
+        ("Remote - United States", RemoteStatus.REMOTE, ReasonTag.MISMATCH, True),
+        ("London / United Kingdom", RemoteStatus.REMOTE, ReasonTag.MISMATCH, True),
+        ("San Francisco", RemoteStatus.HYBRID, ReasonTag.MISMATCH, True),
+        ("Gandhinagar, Gujarat", RemoteStatus.ONSITE, ReasonTag.PREFERENCE, False),  # India
+        (None, RemoteStatus.UNKNOWN, ReasonTag.UNKNOWN, False),  # unknown is never blocked
+    ],
+)
+def test_location_realism(
+    location: str | None, remote: RemoteStatus, tag: ReasonTag, blocked: bool
+) -> None:
+    cfg = CONFIG.model_copy(
+        update={"blockers": CONFIG.blockers.model_copy(update={"location_mismatch": True})}
+    )
+    result = ScoringEngine(cfg).score(
+        job(location=location, remote_status=remote), CANDIDATE, TARGET, NOW
+    )
+    assert result.reason("location").tag == tag
+    assert ("location" in {b.rule for b in result.blockers}) is blocked
+    if location == "Mexico":
+        assert "restricted to Mexico" in result.reason("location").explanation
+
+
+def test_location_blocker_is_opt_in() -> None:
+    result = ScoringEngine(CONFIG).score(job(location="San Francisco"), CANDIDATE, TARGET, NOW)
+    assert "location" not in {b.rule for b in result.blockers}
+
+
+def test_group_product_manager_is_senior() -> None:
+    from jobpilot.pipeline.normalize import extract_levels, normalize_title
+
+    assert "group" in extract_levels(normalize_title("Group Product Manager (Growth)"))
+    assert "group" not in extract_levels(normalize_title("Software Engineer, Payments Group"))

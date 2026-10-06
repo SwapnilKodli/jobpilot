@@ -147,7 +147,7 @@ class DiscoveryQuery(BaseModel):
     employment_types: tuple[EmploymentType, ...] = ()
     companies: tuple[CompanyEntry, ...] = ()
     posted_within_days: int | None = Field(default=None, ge=1, le=365)
-    max_results: int = Field(default=200, ge=1, le=2000)
+    max_results: int = Field(default=200, ge=1, le=100_000)
 
 
 @runtime_checkable

@@ -46,6 +46,11 @@ class BlockerRules(_Model):
         "match' regardless of keywords",
     )
     graduation_year_mismatch: bool = False
+    location_mismatch: bool = Field(
+        default=False,
+        description="Block jobs whose stated location matches none of your location "
+        "preferences (incl. remote roles restricted to other countries)",
+    )
 
 
 class ExperienceRules(_Model):
