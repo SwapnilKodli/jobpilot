@@ -1,12 +1,13 @@
-# Using JobPilot (Phase 4)
+# Using JobPilot
 
 JobPilot finds jobs from permitted sources, scores them against your profile, and shortlists
 the best few for **your** review. It never submits an application.
 
-> Current state: the orchestrator, scoring and CLI are complete. **No real job-source
-> connectors are enabled yet** — Greenhouse/Lever/Ashby arrive in Phase 5 — so a run today
-> reports "no sources enabled". The example output below comes from fake sources serving
-> fictional listings through the real pipeline, CLI and scoring config.
+> Current state (Phase 5): Greenhouse, Lever and Ashby connectors are live over their
+> official public APIs, for the 29 companies proposed in `config/sources.yaml` (prune or
+> extend them). A full search reads ~7,000 postings and takes 1–2 minutes at 1 request/second
+> per source. See [connectors/](connectors/README.md) for terms reviews and field mappings.
+> The example output in §10 comes from fictional listings; a real run looks the same.
 
 ## 1. Architecture flow
 
@@ -19,6 +20,7 @@ jobpilot run ──► Manager (plain Python; no LLM)
                   │  for each source, one after another:
                   ├─ SourceExecutor   health check → discover (timeout, retries, result cap)
                   ├─ normalize        source → JobDraft          (bad listing → rejected)
+                  ├─ scope            title matches no search keyword → out of scope (not stored)
                   ├─ enrich           skills/experience/batch year/work mode from the text
                   ├─ validate         errors reject, warnings are kept
                   ├─ deduplicate      vs. this run and every stored job

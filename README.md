@@ -5,9 +5,11 @@ score them with transparent deterministic rules, prepare application materials, 
 **human approval**. JobPilot never submits an application on its own and never bypasses CAPTCHA, MFA, rate
 limits or a platform's terms.
 
-Status: **Phase 4** — deterministic orchestrator, enrichment, scoring/selection, run audit and CLI.
-No live source connectors yet (Phase 5), no LLM, no UI.
-Docs: [`docs/USAGE.md`](docs/USAGE.md) (how to run it) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
+Status: **Phase 5** — live discovery from the official public job-board APIs of Greenhouse, Lever and
+Ashby (29 proposed companies in `config/sources.yaml`), deterministic scoring/selection, run audit, CLI.
+No LLM, no application materials, no UI yet. LinkedIn/Naukri/Indeed are not scraped.
+Docs: [`docs/USAGE.md`](docs/USAGE.md) (how to run it) · [`docs/connectors/`](docs/connectors/README.md) ·
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
 [`docs/PHASE3_DESIGN.md`](docs/PHASE3_DESIGN.md).
 
 ## Setup
@@ -48,4 +50,5 @@ uv run mypy --strict
 uv run pytest
 uv run alembic -x db_url=sqlite+pysqlite:///<scratch>/check.db upgrade head
 uv run alembic -x db_url=sqlite+pysqlite:///<scratch>/check.db check
+JOBPILOT_LIVE_TESTS=1 uv run pytest tests/live -q   # optional: real public APIs, ~5 requests
 ```

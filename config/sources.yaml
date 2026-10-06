@@ -1,16 +1,23 @@
 # Job sources and the company registry.
 # Add companies here — no code changes needed. A source runs only when it is enabled
-# here AND implemented AND listed by the search profile being run (or the profile lists
-# no sources). Per-source limits override `orchestrator` in settings.yaml.
+# here AND implemented AND used by the search profile being run (an empty `sources:` list
+# in a search profile means every enabled source). Per-source limits override
+# `orchestrator` in settings.yaml.
 
 sources:
-  greenhouse:            # public Job Board API      (connector: Phase 5)
-    enabled: false
-  lever:                 # public Postings API        (connector: Phase 5/6)
-    enabled: false
-  ashby:                 # public Posting API         (connector: Phase 5/6)
-    enabled: false
-  adzuna:                # official API; needs keyring secrets adzuna/app_id + adzuna/app_key
+  greenhouse:            # public Job Board API — docs/connectors/greenhouse.md
+    enabled: true
+    max_results: 20000   # ATS APIs return whole boards; most are dropped as out of scope
+    timeout_seconds: 600
+  lever:                 # public Postings API — docs/connectors/lever.md (robots Crawl-delay: 1)
+    enabled: true
+    max_results: 20000
+    timeout_seconds: 600
+  ashby:                 # public posting API — docs/connectors/ashby.md
+    enabled: true
+    max_results: 20000
+    timeout_seconds: 600
+  adzuna:                # official API; needs keyring secrets adzuna/app_id + adzuna/app_key (not built yet)
     enabled: false
     max_attempts: 3
     timeout_seconds: 120
@@ -20,15 +27,47 @@ sources:
   manual:                # you paste a URL or text (`jobpilot import`, later phase) — not a discovery source
     enabled: false
 
-# companies:
-#   - name: Example Co
-#     website: https://example.com
-#     tags: [startup, product]
-#     tier: 4                      # your own 1-5 rating (optional)
-#     boards:
-#       - { ats: greenhouse, board: exampleco }
-companies: []
+# PROPOSED SEED LIST — prune or extend freely.
+# Every board below was checked against its public API on 2026-10-06 and had openings in
+# India (Bengaluru, Hyderabad, Pune, ...) and/or remote. `tags` are proposals (only clear
+# early-stage companies are tagged `startup`); `tier` is your own 1-5 rating and is unset.
+# To find a board token: it's the last path segment of the company's job-board URL
+# (boards.greenhouse.io/<token>, jobs.lever.co/<token>, jobs.ashbyhq.com/<token>).
+companies:
+  # --- Greenhouse
+  - { name: Stripe,      boards: [{ ats: greenhouse, board: stripe }] }
+  - { name: Rubrik,      boards: [{ ats: greenhouse, board: rubrik }] }
+  - { name: Databricks,  boards: [{ ats: greenhouse, board: databricks }] }
+  - { name: MongoDB,     boards: [{ ats: greenhouse, board: mongodb }] }
+  - { name: GitLab,      boards: [{ ats: greenhouse, board: gitlab }] }
+  - { name: HackerRank,  boards: [{ ats: greenhouse, board: hackerrank }] }
+  - { name: Druva,       boards: [{ ats: greenhouse, board: druva }] }
+  - { name: Groww,       boards: [{ ats: greenhouse, board: groww }] }
+  - { name: Glean,       boards: [{ ats: greenhouse, board: gleanwork }] }
+  - { name: Okta,        boards: [{ ats: greenhouse, board: okta }] }
+  - { name: Twilio,      boards: [{ ats: greenhouse, board: twilio }] }
+  - { name: Coinbase,    boards: [{ ats: greenhouse, board: coinbase }] }
+  - { name: Airbnb,      boards: [{ ats: greenhouse, board: airbnb }] }
+  - { name: Samsara,     boards: [{ ats: greenhouse, board: samsara }] }
+  - { name: Elastic,     boards: [{ ats: greenhouse, board: elastic }] }
+  - { name: Datadog,     boards: [{ ats: greenhouse, board: datadog }] }
+  - { name: Anthropic,   boards: [{ ats: greenhouse, board: anthropic }] }
+  # --- Lever
+  - { name: CRED,        boards: [{ ats: lever, board: cred }] }
+  - { name: Meesho,      boards: [{ ats: lever, board: meesho }] }
+  - { name: FamPay,      tags: [startup], boards: [{ ats: lever, board: fampay }] }
+  - { name: Paytm,       boards: [{ ats: lever, board: paytm }] }
+  - { name: Mindtickle,  boards: [{ ats: lever, board: mindtickle }] }
+  # --- Ashby
+  - { name: Atlan,       tags: [startup], boards: [{ ats: ashby, board: atlan }] }
+  - { name: Sarvam AI,   tags: [startup], boards: [{ ats: ashby, board: sarvam }] }
+  - { name: Composio,    tags: [startup], boards: [{ ats: ashby, board: composio }] }
+  - { name: OpenAI,      boards: [{ ats: ashby, board: openai }] }
+  - { name: Notion,      boards: [{ ats: ashby, board: notion }] }
+  - { name: Harvey,      boards: [{ ats: ashby, board: harvey }] }
+  - { name: ElevenLabs,  boards: [{ ats: ashby, board: elevenlabs }] }
 
-# watchlists:
-#   product_startups: [Example Co]
-watchlists: {}
+# Named subsets a search profile can target with `watchlist: <name>`.
+watchlists:
+  india_startups: [FamPay, Atlan, Sarvam AI, Composio, CRED, Groww, Meesho]
+  ai_companies: [Anthropic, OpenAI, Sarvam AI, Composio, ElevenLabs, Harvey, Glean, Databricks]
