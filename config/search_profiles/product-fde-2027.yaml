@@ -1,7 +1,7 @@
 name: product-fde-2027
-description: Product / FDE / solutions / founding / founder's-office roles for a 2027 graduate
+description: Product / FDE / solutions / founding / founder's-office / technical product roles for a 2027 graduate
 sources: []                 # empty = every enabled source
-roles: [product_engineer, forward_deployed_engineer, solutions_engineer, founding_engineer, founders_office]
+roles: [product_engineer, forward_deployed_engineer, solutions_engineer, founding_engineer, founders_office, product_manager]
 keywords:
   exclude: [senior, staff, principal, director, head of, manager]
 locations: [Bengaluru, India, Remote]   # ranked: cities, a country, or Remote

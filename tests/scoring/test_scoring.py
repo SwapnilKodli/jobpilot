@@ -323,7 +323,13 @@ def test_empty_candidate_skills_are_unknown_not_mismatch() -> None:
 
 def test_candidate_skills_include_vocabulary_terms_inside_own_phrases() -> None:
     profile = CandidateProfile.model_validate(
-        {"skills": {"domains": ["LLM orchestration", "RAG"], "tools": ["PostgreSQL", "Next.js"]}}
+        {
+            "skills": {
+                "domains": ["LLM orchestration", "RAG"],
+                "tools": ["PostgreSQL", "Next.js"],
+                "provenance": {"source": "resume", "status": "verified"},
+            }
+        }
     )
     facts = CandidateFacts.from_profile(
         profile, NOW.date(), {"next.js": "nextjs"}, ("llm", "rag", "sql", "nextjs", "python")
@@ -331,3 +337,22 @@ def test_candidate_skills_include_vocabulary_terms_inside_own_phrases() -> None:
     assert {"llm", "rag", "nextjs", "llm orchestration", "postgresql"} <= facts.skills
     assert "sql" not in facts.skills  # no cross-term implication
     assert "python" not in facts.skills  # nothing that wasn't stated
+
+
+def test_scoring_ignores_unverified_skills() -> None:
+    profile = CandidateProfile.model_validate(
+        {
+            "skills": {
+                "languages": [
+                    "Python",
+                    {"name": "Go", "provenance": {"source": "portfolio"}},  # unconfirmed
+                ],
+                "provenance": {"source": "resume", "status": "verified"},
+            }
+        }
+    )
+    facts = CandidateFacts.from_profile(profile, NOW.date())
+    assert facts.skills == frozenset({"python"})
+    # without any provenance, nothing counts (fail-closed)
+    bare = CandidateProfile.model_validate({"skills": {"languages": ["Python"]}})
+    assert CandidateFacts.from_profile(bare, NOW.date()).skills == frozenset()

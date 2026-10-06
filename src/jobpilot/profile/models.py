@@ -6,13 +6,17 @@ Design rules:
   project bullets, ...) carries a stable ``id`` so generated text can cite it and a
   deterministic guard can check the citation.
 * ``extra="forbid"`` everywhere: a typo in ``profile.yaml`` is an error, not a silent drop.
+* Every fact carries ``provenance`` (source + status). Without it a fact is
+  ``needs_confirmation`` and cannot be cited — see ``jobpilot.profile.claims``.
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
@@ -27,6 +31,7 @@ from pydantic import (
 )
 
 from jobpilot.domain.enums import EmploymentType, RemoteStatus
+from jobpilot.profile.provenance import UNVERIFIED, Provenance
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9_.-]*$")
 _YEAR_MONTH = re.compile(r"^(19|20)\d{2}-(0[1-9]|1[0-2])$")
@@ -59,10 +64,28 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
 
+class ValueClaim(_Model):
+    """A specific value inside a bullet (a number, a status word) with its own
+    provenance, so one disputed figure can be blocked without blocking the bullet."""
+
+    id: FactId
+    value: NonEmpty
+    provenance: Provenance = UNVERIFIED
+
+
 class Bullet(_Model):
     id: FactId
     text: NonEmpty
     skills: tuple[str, ...] = ()
+    provenance: Provenance = UNVERIFIED
+    claims: tuple[ValueClaim, ...] = ()
+
+    @model_validator(mode="after")
+    def _claims_quote_the_text(self) -> Self:
+        for claim in self.claims:
+            if claim.value not in self.text:
+                raise ValueError(f"claim {claim.id!r}: {claim.value!r} is not in the bullet text")
+        return self
 
 
 class _Dated(_Model):
@@ -83,12 +106,33 @@ class Links(_Model):
     other: dict[str, HttpUrl] = Field(default_factory=dict)
 
 
+_IDENTITY_FIELDS = frozenset(
+    {"full_name", "email", "phone", "location", "linkedin", "github", "portfolio"}
+)
+
+
 class Identity(_Model):
     full_name: str | None = None
     email: str | None = None
     phone: str | None = None
     location: str | None = None
     links: Links = Links()
+    provenance: Provenance = UNVERIFIED
+    field_provenance: dict[str, Provenance] = Field(
+        default_factory=dict,
+        description="Per-field overrides: full_name, email, ..., linkedin, other.<key>",
+    )
+
+    @field_validator("field_provenance")
+    @classmethod
+    def _known_fields(cls, v: dict[str, Provenance]) -> dict[str, Provenance]:
+        for key in v:
+            if key not in _IDENTITY_FIELDS and not key.startswith("other."):
+                raise ValueError(f"unknown identity field {key!r}")
+        return v
+
+    def provenance_of(self, field: str) -> Provenance:
+        return self.field_provenance.get(field, self.provenance)
 
     @field_validator("email")
     @classmethod
@@ -115,6 +159,7 @@ class Education(_Dated):
     grade: str | None = Field(default=None, description="GPA/CGPA/percentage exactly as stated")
     coursework: tuple[str, ...] = ()
     bullets: tuple[Bullet, ...] = ()
+    provenance: Provenance = UNVERIFIED
 
     @model_validator(mode="after")
     def _graduation_consistent(self) -> Self:
@@ -143,14 +188,28 @@ class Experience(_Dated):
     kind: Literal["internship", "full_time", "part_time", "contract", "freelance", "research"]
     location: str | None = None
     bullets: tuple[Bullet, ...] = ()
+    provenance: Provenance = UNVERIFIED
+
+
+class ProjectStatus(StrEnum):
+    """Only what you have stated. NOT_STATED is never upgraded by JobPilot."""
+
+    NOT_STATED = "not_stated"
+    IDEA = "idea"
+    IN_PROGRESS = "in_progress"
+    PROTOTYPE = "prototype"
+    COMPLETED = "completed"
+    DEPLOYED = "deployed"
 
 
 class Project(_Dated):
     id: FactId
     name: NonEmpty
     url: HttpUrl | None = None
+    status: ProjectStatus = ProjectStatus.NOT_STATED
     skills: tuple[str, ...] = ()
     bullets: tuple[Bullet, ...] = ()
+    provenance: Provenance = UNVERIFIED
 
 
 class Leadership(_Dated):
@@ -158,6 +217,7 @@ class Leadership(_Dated):
     organization: NonEmpty
     role: NonEmpty
     bullets: tuple[Bullet, ...] = ()
+    provenance: Provenance = UNVERIFIED
 
 
 class Achievement(_Model):
@@ -167,6 +227,7 @@ class Achievement(_Model):
     title: NonEmpty
     detail: str | None = None
     date: YearMonth | None = None
+    provenance: Provenance = UNVERIFIED
 
 
 class Certification(_Model):
@@ -175,18 +236,40 @@ class Certification(_Model):
     issuer: str | None = None
     issued: YearMonth | None = None
     url: HttpUrl | None = None
+    provenance: Provenance = UNVERIFIED
+
+
+class SkillItem(_Model):
+    """A skill with its own provenance (overrides the section default)."""
+
+    name: NonEmpty
+    provenance: Provenance = UNVERIFIED
+
+
+SkillEntry = SkillItem | str
 
 
 class Skills(_Model):
-    """Only skills you would defend in an interview."""
+    """Only skills you would defend in an interview. Plain strings take the section
+    ``provenance``; a ``{name, provenance}`` entry carries its own."""
 
-    languages: tuple[str, ...] = ()
-    frameworks: tuple[str, ...] = ()
-    tools: tuple[str, ...] = ()
-    domains: tuple[str, ...] = ()
+    languages: tuple[SkillEntry, ...] = ()
+    frameworks: tuple[SkillEntry, ...] = ()
+    tools: tuple[SkillEntry, ...] = ()
+    domains: tuple[SkillEntry, ...] = ()
+    provenance: Provenance = UNVERIFIED
+
+    def entries(self) -> list[tuple[str, Provenance]]:
+        out: list[tuple[str, Provenance]] = []
+        for entry in (*self.languages, *self.frameworks, *self.tools, *self.domains):
+            if isinstance(entry, SkillItem):
+                out.append((entry.name, entry.provenance))
+            else:
+                out.append((entry, self.provenance))
+        return out
 
     def all(self) -> tuple[str, ...]:
-        return (*self.languages, *self.frameworks, *self.tools, *self.domains)
+        return tuple(name for name, _ in self.entries())
 
 
 class SalaryExpectation(_Model):
@@ -214,6 +297,22 @@ class StandardAnswer(_Model):
     id: FactId
     question: NonEmpty
     answer: NonEmpty
+    provenance: Provenance = UNVERIFIED
+
+
+@dataclass(frozen=True, slots=True)
+class FactRecord:
+    """One citable fact. ``usable`` requires this fact AND its parent to be verified."""
+
+    id: str
+    text: str
+    provenance: Provenance
+    parent_id: str | None = None
+    parent_usable: bool = True
+
+    @property
+    def usable(self) -> bool:
+        return self.provenance.usable and self.parent_usable
 
 
 class CandidateProfile(_Model):
@@ -233,38 +332,40 @@ class CandidateProfile(_Model):
     @model_validator(mode="after")
     def _unique_ids(self) -> Self:
         seen: set[str] = set()
-        for fact_id, _ in self.iter_facts():
-            if fact_id in seen:
-                raise ValueError(f"duplicate fact id {fact_id!r}")
-            seen.add(fact_id)
+        for record in self.iter_fact_records():
+            if record.id in seen:
+                raise ValueError(f"duplicate fact id {record.id!r}")
+            seen.add(record.id)
         return self
 
-    def iter_facts(self) -> Iterator[tuple[str, str]]:
-        """Every citable fact as (id, text)."""
+    def iter_fact_records(self) -> Iterator[FactRecord]:
+        """Every citable fact — including value claims inside bullets — with provenance."""
         for edu in self.education:
             grad = edu.graduation or (str(edu.graduation_year) if edu.graduation_year else None)
             parts = [edu.degree, edu.field_of_study, edu.institution, grad]
-            yield edu.id, ", ".join(p for p in parts if p)
-            for b in edu.bullets:
-                yield b.id, b.text
+            yield FactRecord(edu.id, ", ".join(p for p in parts if p), edu.provenance)
+            yield from _bullet_records(edu.id, edu.provenance, edu.bullets)
         for exp in self.experience:
-            yield exp.id, f"{exp.role} at {exp.organization}"
-            for b in exp.bullets:
-                yield b.id, b.text
+            yield FactRecord(exp.id, f"{exp.role} at {exp.organization}", exp.provenance)
+            yield from _bullet_records(exp.id, exp.provenance, exp.bullets)
         for proj in self.projects:
-            yield proj.id, proj.name
-            for b in proj.bullets:
-                yield b.id, b.text
+            yield FactRecord(proj.id, proj.name, proj.provenance)
+            yield from _bullet_records(proj.id, proj.provenance, proj.bullets)
         for lead in self.leadership:
-            yield lead.id, f"{lead.role} at {lead.organization}"
-            for b in lead.bullets:
-                yield b.id, b.text
+            yield FactRecord(lead.id, f"{lead.role} at {lead.organization}", lead.provenance)
+            yield from _bullet_records(lead.id, lead.provenance, lead.bullets)
         for ach in self.achievements:
-            yield ach.id, f"{ach.title} ({ach.detail})" if ach.detail else ach.title
+            text = f"{ach.title} ({ach.detail})" if ach.detail else ach.title
+            yield FactRecord(ach.id, text, ach.provenance)
         for cert in self.certifications:
-            yield cert.id, cert.name
+            yield FactRecord(cert.id, cert.name, cert.provenance)
         for ans in self.standard_answers:
-            yield ans.id, ans.answer
+            yield FactRecord(ans.id, ans.answer, ans.provenance)
+
+    def iter_facts(self) -> Iterator[tuple[str, str]]:
+        """Every citable fact as (id, text), regardless of status."""
+        for record in self.iter_fact_records():
+            yield record.id, record.text
 
     def fact_index(self) -> dict[str, str]:
         return dict(self.iter_facts())
@@ -286,16 +387,36 @@ class CandidateProfile(_Model):
             total_months += max(0, (end.year - start.year) * 12 + (end.month - start.month))
         return round(total_months / 12, 2)
 
-    def all_skills(self) -> tuple[str, ...]:
-        """Declared skills plus skills tagged on bullets/projects (all user-provided)."""
-        out: list[str] = list(self.skills.all())
+    def all_skills(self, *, usable_only: bool = False) -> tuple[str, ...]:
+        """Declared skills plus skills tagged on projects/bullets. With ``usable_only``,
+        only skills whose provenance (and their parent's) is verified."""
+        out: list[str] = [
+            name for name, prov in self.skills.entries() if not usable_only or prov.usable
+        ]
         for proj in self.projects:
-            out.extend(proj.skills)
-        for section in (self.experience, self.projects, self.education, self.leadership):
-            for item in section:
-                for b in item.bullets:
+            if not usable_only or proj.provenance.usable:
+                out.extend(proj.skills)
+        parents: list[Education | Experience | Project | Leadership] = [
+            *self.experience,
+            *self.projects,
+            *self.education,
+            *self.leadership,
+        ]
+        for item in parents:
+            for b in item.bullets:
+                if not usable_only or (item.provenance.usable and b.provenance.usable):
                     out.extend(b.skills)
         return tuple(out)
+
+
+def _bullet_records(
+    parent_id: str, parent: Provenance, bullets: tuple[Bullet, ...]
+) -> Iterator[FactRecord]:
+    for b in bullets:
+        yield FactRecord(b.id, b.text, b.provenance, parent_id, parent.usable)
+        bullet_ok = parent.usable and b.provenance.usable
+        for claim in b.claims:
+            yield FactRecord(claim.id, claim.value, claim.provenance, b.id, bullet_ok)
 
 
 class ResumeVariant(_Model):

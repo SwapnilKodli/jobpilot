@@ -134,7 +134,7 @@ class CandidateFacts(BaseModel):
         skill phrases ("LLM orchestration" also counts as "llm"). Nothing is implied
         across terms: "PostgreSQL" does not become "sql"."""
         salary = profile.preferences.salary
-        declared = profile.all_skills()
+        declared = profile.all_skills(usable_only=True)
         skills = set(normalize_skills(declared, aliases))
         if vocabulary and declared:
             skills.update(extract_skills(" ; ".join(declared), vocabulary, aliases))

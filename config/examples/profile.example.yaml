@@ -2,6 +2,14 @@
 # Leave anything you don't want to state empty — JobPilot never fills gaps.
 # Every education/experience/project/bullet needs a unique lowercase `id`; generated
 # application text must cite these ids.
+#
+# PROVENANCE — every fact says where it came from and whether it may be used:
+#   provenance: {source: resume | portfolio | user_statement, status: verified | needs_confirmation,
+#                note: "...", conflicts_with: "what another source says"}
+# A fact WITHOUT provenance is treated as needs_confirmation and is never cited (fail-closed).
+# A fact with `conflicts_with` cannot be verified until you resolve it and remove that line.
+# Inside a bullet, `claims` mark individual values (a number, a status word) so one disputed
+# figure is blocked without blocking the whole bullet.
 schema_version: 1
 
 identity:
@@ -13,6 +21,8 @@ identity:
     linkedin:
     github:
     portfolio:
+  provenance: {source: resume, status: verified}
+  field_provenance: {}           # per-field overrides, e.g. linkedin: {source: user_statement, status: verified}
 
 education: []
 #  - id: edu1
@@ -25,6 +35,7 @@ education: []
 #    graduation_is_expected: true
 #    grade:
 #    coursework: []
+#    provenance: {source: resume, status: verified}
 
 experience: []
 #  - id: exp1
@@ -33,22 +44,36 @@ experience: []
 #    kind: internship          # internship | full_time | part_time | contract | freelance | research
 #    start: YYYY-MM
 #    end: YYYY-MM              # omit if ongoing
+#    provenance: {source: resume, status: verified}
 #    bullets:
 #      - id: exp1.b1
 #        text:
 #        skills: []
+#        provenance: {source: resume, status: verified}
+#        claims:
+#          - id: exp1.b1.team
+#            value: "9-person pod"           # must appear verbatim in `text`
+#            provenance: {source: resume, status: needs_confirmation,
+#                         conflicts_with: "portfolio: 15-20 people"}
 
 projects: []
+#  - id: proj1
+#    name:
+#    status: not_stated        # not_stated | idea | in_progress | prototype | completed | deployed
+#    provenance: {source: resume, status: verified}
+
 leadership: []
+achievements: []
 certifications: []
 
 skills:
-  languages: []
-  frameworks: []
+  languages: []                # plain strings take the section provenance below;
+  frameworks: []               # or {name: SQL, provenance: {source: user_statement, status: verified}}
   tools: []
   domains: []
+  provenance: {source: resume, status: verified}
 
-preferences:
+preferences:                   # wishes, not claims — no provenance needed
   roles: []                    # keys from config/scoring.yaml role_synonyms
   employment_types: []         # INTERNSHIP | NEW_GRAD | FULL_TIME | CONTRACT | PART_TIME
   locations: []                # most preferred first
@@ -65,3 +90,4 @@ standard_answers: []
 #  - id: ans.notice_period
 #    question: What is your notice period?
 #    answer:
+#    provenance: {source: user_statement, status: verified}

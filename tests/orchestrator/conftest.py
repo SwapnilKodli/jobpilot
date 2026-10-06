@@ -36,7 +36,10 @@ SCORING = {
 
 PROFILE = {
     "education": [{"id": "edu1", "graduation_year": 2027}],
-    "skills": {"languages": ["Python", "SQL"]},
+    "skills": {
+        "languages": ["Python", "SQL"],
+        "provenance": {"source": "resume", "status": "verified"},
+    },
     "preferences": {
         "roles": ["software_engineer"],
         "locations": ["Bengaluru", "India", "Remote"],
