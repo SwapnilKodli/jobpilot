@@ -47,6 +47,7 @@ from jobpilot.orchestrator.http import no_http
 from jobpilot.orchestrator.selection import Candidate, rank, slots
 from jobpilot.pipeline.dedupe import DedupeKind, decide, fingerprint
 from jobpilot.pipeline.enrich import enrich
+from jobpilot.pipeline.scope import title_in_scope
 from jobpilot.pipeline.validate import Severity, is_valid, validate_draft
 from jobpilot.profile.loader import LoadedProfile, load_profile
 from jobpilot.scoring.engine import ScoringEngine
@@ -343,6 +344,7 @@ class _Run:
             http=self.m.http_factory(manifest, settings),
             secrets=self.m.secrets,
             clock=self.clock,
+            notify=sink,
         )
         execution = SourceExecutor(self.clock, self.m.sleep, sink).execute(
             source, query, ctx, limits
@@ -362,7 +364,7 @@ class _Run:
 
         if execution.listings:
             try:
-                self._process(source, execution.listings, metrics, child.id)
+                self._process(source, execution.listings, metrics, child.id, query.keywords)
             except Exception as exc:
                 # Persistence failed mid-source (a bug or a DB error). Undo this source's
                 # partial work; earlier sources were already committed.
@@ -400,6 +402,7 @@ class _Run:
             attempts=metrics.attempts,
             discovered=metrics.listings_discovered,
             normalized=metrics.normalized,
+            out_of_scope=metrics.out_of_scope,
             rejected=metrics.rejected,
             duplicates=metrics.duplicates,
             new=metrics.new_jobs,
@@ -412,7 +415,12 @@ class _Run:
         return metrics
 
     def _process(
-        self, source: JobSource, listings: list[RawListing], m: SourceRunMetrics, child_id: str
+        self,
+        source: JobSource,
+        listings: list[RawListing],
+        m: SourceRunMetrics,
+        child_id: str,
+        keywords: tuple[str, ...],
     ) -> None:
         key = source.manifest.key
         now = self.clock.now()
@@ -447,6 +455,9 @@ class _Run:
                     reject("normalize", raw, cid, message="draft identity does not match listing")
                     continue
                 m.normalized += 1
+                if not title_in_scope(draft.title, keywords):
+                    m.out_of_scope += 1  # e.g. the rest of a full ATS board; counted, not stored
+                    continue
                 draft = enrich(
                     draft,
                     skill_vocabulary=self.scoring_cfg.skill_vocabulary,

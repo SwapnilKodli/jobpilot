@@ -67,6 +67,7 @@ def render_run(result: RunResult, *, unicode: bool = True) -> str:
 
     rows = [
         ("Discovered", m.listings_discovered),
+        ("Out of Scope", m.out_of_scope_listings),
         ("Valid", m.valid_listings),
         ("Rejected", m.invalid_listings),
         ("Duplicates", m.duplicates_removed),

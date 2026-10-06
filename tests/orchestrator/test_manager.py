@@ -281,11 +281,14 @@ def test_cross_source_duplicates(env: Env) -> None:
     )
     result = env.run()
     assert result.metrics.duplicates_removed == 1
-    assert result.metrics.new_jobs == 4
-    assert env.count(m.Job) == 5
+    # "Data Analyst" matches none of the search's role keywords: counted, never stored
+    assert result.metrics.out_of_scope_listings == 1
+    assert result.metrics.new_jobs == 3
+    assert env.count(m.Job) == 4
     assert env.count(m.Job, m.Job.is_canonical.is_(False)) == 1
     # only canonical jobs are evaluated, scored and selectable
-    assert result.metrics.jobs_evaluated == 4
+    assert result.metrics.jobs_evaluated == 3
+    assert result.metrics.consistency_issues() == []
 
 
 def test_same_listing_twice_in_one_discovery(env: Env) -> None:
@@ -510,7 +513,8 @@ def test_reference_fake_source_through_the_manager(env: Env) -> None:
     env.add(FakeBoardSource())
     result = env.run()
     assert result.status == RunStatus.SUCCEEDED
-    assert result.metrics.new_jobs == 2
+    assert result.metrics.new_jobs == 1  # "Product Engineer" is outside this SWE search
+    assert result.metrics.out_of_scope_listings == 1
     url, params = env.http.calls[0]
     assert url.endswith("/jobs")
     assert params["key"] == "fake-key-abcdef"  # the source received only its own secret
@@ -529,3 +533,11 @@ def test_without_http_client_sources_fail_clearly(env: Env) -> None:
     s = source_metrics(env.run(), "fakeboard")
     assert s.outcome == SourceOutcome.FAILED
     assert "no HTTP client" in (s.error or "")
+
+
+def test_server_retry_after_is_honoured(env: Env) -> None:
+    """A 429 with Retry-After: 30 waits 30s, not the configured 2s backoff."""
+    env.add(ScriptedSource("alpha", GOOD, failures=[TransientSourceError("429", retry_after=30)]))
+    result = env.run()
+    assert source_metrics(result, "alpha").outcome == SourceOutcome.SUCCEEDED
+    assert env.sleeps == [30]

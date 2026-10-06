@@ -54,7 +54,14 @@ class SourceError(JobPilotError):
 
 
 class TransientSourceError(SourceError):
+    """Timeouts, connection errors, HTTP 429/5xx. ``retry_after`` (seconds) carries a
+    server-requested wait (``Retry-After``) for the executor's backoff to honour."""
+
     retryable = True
+
+    def __init__(self, message: str, *, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 class HumanActionRequired(SourceError):

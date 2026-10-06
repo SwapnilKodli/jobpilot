@@ -160,8 +160,11 @@ class SourceExecutor:
 
         errors = 0
         attempt = 0
+        server_wait: float | None = None  # Retry-After from the last failure, if any
         for attempt in range(1, limits.max_attempts + 1):
             delay = limits.retry.delay_before(attempt)
+            if server_wait is not None and attempt > 1:
+                delay = max(delay, min(server_wait, limits.retry.max_backoff_seconds))
             if delay > 0:
                 self._emit(
                     "source.retry.wait",
@@ -223,6 +226,7 @@ class SourceExecutor:
                     message=str(exc),
                 )
                 if retryable and attempt < limits.max_attempts:
+                    server_wait = getattr(exc, "retry_after", None)
                     continue
                 return done(
                     SourceOutcome.FAILED,

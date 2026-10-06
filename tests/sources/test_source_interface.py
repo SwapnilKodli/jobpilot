@@ -69,8 +69,10 @@ def test_context_has_no_database_handle(clock: FixedClock) -> None:
         "credentials",
         "log",
         "clock",
+        "notify",  # records run events; no persistence handle
     }
     assert isinstance(ctx.http, HttpClient)
+    ctx.notify("anything", level="WARNING")  # default is a harmless no-op
 
 
 def test_secret_used_by_source_is_redacted_afterwards(clock: FixedClock) -> None:

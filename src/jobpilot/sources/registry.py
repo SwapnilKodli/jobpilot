@@ -15,7 +15,7 @@ from jobpilot.domain.clock import Clock
 from jobpilot.domain.errors import ConfigError
 from jobpilot.observability.logging import get_logger
 from jobpilot.security.secrets import ScopedCredentials, SecretProvider
-from jobpilot.sources.base import HttpClient, JobSource, SourceContext
+from jobpilot.sources.base import HttpClient, JobSource, Notify, SourceContext
 
 SourceFactory = Callable[[SourceSettings], JobSource]
 
@@ -67,6 +67,7 @@ def build_context(
     http: HttpClient,
     secrets: SecretProvider,
     clock: Clock,
+    notify: Notify | None = None,
 ) -> SourceContext:
     """A context carrying only what this source declared it needs."""
     manifest = source.manifest
@@ -76,4 +77,5 @@ def build_context(
         credentials=ScopedCredentials(manifest.required_secrets, secrets),
         log=get_logger(f"jobpilot.sources.{manifest.key}").bind(source=manifest.key, run_id=run_id),
         clock=clock,
+        **({"notify": notify} if notify is not None else {}),
     )

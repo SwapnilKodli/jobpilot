@@ -156,7 +156,7 @@ def test_metrics_consistency_detects_bad_arithmetic() -> None:
         listings_discovered=5, valid_listings=10, high_fit_jobs=3, jobs_scored=4, jobs_evaluated=1
     )
     issues = bad.consistency_issues()
-    assert "valid + invalid exceeds discovered" in issues
+    assert "valid + invalid + out of scope exceeds discovered" in issues
     assert "scored exceeds evaluated" in issues
     assert "high-fit exceeds evaluated" in issues
     skipped = SourceRunMetrics(source="x", outcome=SourceOutcome.SKIPPED)

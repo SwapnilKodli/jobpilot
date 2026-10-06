@@ -30,6 +30,7 @@ class SourceRunMetrics(BaseModel):
     duration_seconds: float = Field(default=0.0, ge=0)
     listings_discovered: int = Field(default=0, ge=0)
     normalized: int = Field(default=0, ge=0)
+    out_of_scope: int = Field(default=0, ge=0)
     valid_listings: int = Field(default=0, ge=0)
     rejected: int = Field(default=0, ge=0)
     duplicates: int = Field(default=0, ge=0)
@@ -66,6 +67,9 @@ class PipelineMetrics(BaseModel):
     sources_skipped: int = Field(default=0, ge=0)
     listings_discovered: int = Field(default=0, ge=0)
     normalized_listings: int = Field(default=0, ge=0)
+    out_of_scope_listings: int = Field(
+        default=0, ge=0, description="title matched none of the search keywords; not stored"
+    )
     valid_listings: int = Field(default=0, ge=0)
     invalid_listings: int = Field(default=0, ge=0)
     duplicates_removed: int = Field(default=0, ge=0)
@@ -93,6 +97,7 @@ class PipelineMetrics(BaseModel):
             sources_skipped=len(per_source) - len(executed),
             listings_discovered=sum(s.listings_discovered for s in executed),
             normalized_listings=sum(s.normalized for s in executed),
+            out_of_scope_listings=sum(s.out_of_scope for s in executed),
             valid_listings=sum(s.valid_listings for s in executed),
             invalid_listings=sum(s.rejected for s in executed),
             duplicates_removed=sum(s.duplicates for s in executed),
@@ -110,8 +115,11 @@ class PipelineMetrics(BaseModel):
         issues: list[str] = []
         if self.normalized_listings > self.listings_discovered:
             issues.append("normalized exceeds discovered")
-        if self.valid_listings + self.invalid_listings > self.listings_discovered:
-            issues.append("valid + invalid exceeds discovered")
+        if (
+            self.valid_listings + self.invalid_listings + self.out_of_scope_listings
+            > self.listings_discovered
+        ):
+            issues.append("valid + invalid + out of scope exceeds discovered")
         classified = self.duplicates_removed + self.previously_seen + self.new_jobs
         if classified > self.valid_listings:
             issues.append("duplicates + previously seen + new exceeds valid")

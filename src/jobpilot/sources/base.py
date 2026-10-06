@@ -15,7 +15,7 @@ around a login wall, CAPTCHA, MFA, rate limit or robots.txt rule.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
@@ -160,15 +160,27 @@ class HttpClient(Protocol):
     def get_text(self, url: str, params: Mapping[str, str] | None = None) -> str: ...
 
 
+Notify = Callable[..., None]  # notify(event, *, level=EventLevel.WARNING, **data)
+
+
+def _ignore(*_args: Any, **_kwargs: Any) -> None:
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class SourceContext:
-    """Everything a source receives. Deliberately has no database or service handle."""
+    """Everything a source receives. Deliberately has no database or service handle.
+
+    ``notify`` records a run event (e.g. one board of many returned 404) so partial
+    problems are visible in `jobpilot runs` without failing the whole source.
+    """
 
     run_id: str
     http: HttpClient
     credentials: ScopedCredentials
     log: structlog.stdlib.BoundLogger
     clock: Clock
+    notify: Notify = _ignore
 
 
 @runtime_checkable
