@@ -44,6 +44,7 @@ class MaterialsInput(BaseModel):
     answers: tuple[AnswerItem, ...] = ()
     recruiter_message: str | None = None
     guard_findings: tuple[dict[str, Any], ...] = ()
+    strategy: dict[str, Any] | None = None
 
 
 class ApplicationService:
@@ -139,6 +140,7 @@ class ApplicationService:
             answers=[a.model_dump() for a in materials.answers],
             recruiter_message=materials.recruiter_message,
             guard_findings=list(materials.guard_findings),
+            strategy=materials.strategy,
             created_at=self._clock.now(),
         )
         self._s.add(material)

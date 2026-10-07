@@ -357,6 +357,7 @@ class ApplicationMaterial(Base):
     answers: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     recruiter_message: Mapped[str | None] = mapped_column(Text)
     guard_findings: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    strategy: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     created_at: Mapped[datetime]
 
     application: Mapped[Application] = relationship(
@@ -367,6 +368,32 @@ class ApplicationMaterial(Base):
         UniqueConstraint("application_id", "revision"),
         CheckConstraint("revision >= 1", name="revision_positive"),
     )
+
+
+class ApplicationAction(Base):
+    """One attempt to act on an approved application (open, hand off, submit via API).
+
+    Records exactly what the executor did and what is left for you, including any
+    CAPTCHA/MFA/verification blocker it stopped at. Append-only in spirit: a retry is a
+    new row.
+    """
+
+    __tablename__ = "application_actions"
+
+    id: Mapped[str] = _pk()
+    application_id: Mapped[str] = mapped_column(ForeignKey("applications.id"))
+    executor: Mapped[str] = mapped_column(String(64))
+    channel: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(32))
+    action_taken: Mapped[str] = mapped_column(Text)
+    fields_completed: Mapped[list[str]] = mapped_column(JSON, default=list)
+    fields_requiring_input: Mapped[list[str]] = mapped_column(JSON, default=list)
+    blockers: Mapped[list[str]] = mapped_column(JSON, default=list)
+    next_action: Mapped[str | None] = mapped_column(Text)
+    handoff_path: Mapped[str | None] = mapped_column(String(1024))
+    at: Mapped[datetime]
+
+    __table_args__ = (Index(None, "application_id", "at"),)
 
 
 class ApplicationTransition(Base):
