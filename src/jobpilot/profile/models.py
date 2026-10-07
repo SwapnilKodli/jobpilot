@@ -300,6 +300,29 @@ class StandardAnswer(_Model):
     provenance: Provenance = UNVERIFIED
 
 
+class ProofPoint(_Model):
+    """A short, reusable excerpt for emails and answers.
+
+    ``text`` must appear verbatim (case/whitespace-insensitive) inside the cited fact, so a
+    proof point can never say more than the fact it quotes; it is usable exactly when that
+    fact is usable. ``tags`` let writers pick the most relevant proof for a job or company.
+    """
+
+    id: FactId
+    fact_id: FactId
+    text: NonEmpty
+    tags: tuple[str, ...] = ()
+    form: Literal["action", "detail"] = Field(
+        default="action",
+        description="action: starts with a verb ('Built …'); detail: a supporting phrase "
+        "('10 bots across 7 clients') appended to an action from the same fact",
+    )
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip().casefold()
+
+
 @dataclass(frozen=True, slots=True)
 class FactRecord:
     """One citable fact. ``usable`` requires this fact AND its parent to be verified."""
@@ -328,6 +351,7 @@ class CandidateProfile(_Model):
     preferences: Preferences = Preferences()
     work_authorization: WorkAuthorization = WorkAuthorization()
     standard_answers: tuple[StandardAnswer, ...] = ()
+    proof_points: tuple[ProofPoint, ...] = ()
 
     @model_validator(mode="after")
     def _unique_ids(self) -> Self:
@@ -336,7 +360,26 @@ class CandidateProfile(_Model):
             if record.id in seen:
                 raise ValueError(f"duplicate fact id {record.id!r}")
             seen.add(record.id)
+        facts = {r.id: r.text for r in self.iter_fact_records()}
+        for point in self.proof_points:
+            if point.id in seen:
+                raise ValueError(f"duplicate fact id {point.id!r}")
+            seen.add(point.id)
+            source = facts.get(point.fact_id)
+            if source is None:
+                raise ValueError(f"proof point {point.id!r} cites unknown fact {point.fact_id!r}")
+            if _squash(point.text) not in _squash(source):
+                raise ValueError(
+                    f"proof point {point.id!r} is not a verbatim excerpt of {point.fact_id!r}"
+                )
         return self
+
+    def usable_proof_points(self) -> list[ProofPoint]:
+        usable = {r.id for r in self.iter_fact_records() if r.usable}
+        return [p for p in self.proof_points if p.fact_id in usable]
+
+    def fact_record(self, fact_id: str) -> FactRecord | None:
+        return next((r for r in self.iter_fact_records() if r.id == fact_id), None)
 
     def iter_fact_records(self) -> Iterator[FactRecord]:
         """Every citable fact — including value claims inside bullets — with provenance."""

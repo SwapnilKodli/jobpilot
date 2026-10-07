@@ -63,7 +63,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106", "S311", "DTZ001", "PT018"]
+"tests/**" = ["S105", "S106", "S311", "DTZ001", "PT018", "E501"]  # long fixture strings
 "src/jobpilot/storage/migrations/**" = ["N999", "E501"]
 "src/jobpilot/pipeline/normalize.py" = ["RUF001"]  # en/em dashes are matched on purpose
 "src/jobpilot/profile/claims.py" = ["RUF001"]  # x-sign and dashes normalised on purpose
