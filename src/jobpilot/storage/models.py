@@ -472,3 +472,7 @@ class AgentEvent(Base):
     run: Mapped[AgentRun] = relationship(back_populates="events")
 
     __table_args__ = (UniqueConstraint("run_id", "seq"), Index(None, "event"))
+
+
+# Outreach tables live in their own module but must share this metadata.
+from jobpilot.storage import outreach_models as _outreach_models  # noqa: E402, F401

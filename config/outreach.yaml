@@ -1,0 +1,60 @@
+# Engine B — direct outreach. Everything here is a HYPOTHESIS to be measured, not a rule.
+# JobPilot records which structure/CTA/length each email used and whether it got a reply,
+# so these settings can be revised from your own results.
+#
+# Priors from your own history (data/learnings/, not committed): replies came only from
+# companies whose product overlapped work you had shipped; emails of ~120-280 words showed
+# no length effect (nothing shorter was tried); follow-ups were almost never sent; several
+# companies received multiple first emails. Hence: require overlap, test shorter emails,
+# use follow-ups, one contact per company.
+
+targeting:
+  min_target_score: 50            # below this, no outreach is drafted
+  require_proof_overlap: true     # an email needs >=1 proof point that overlaps the company
+  one_contact_per_company: true   # never open threads with several people at once
+  max_drafts_per_run: 10          # small, targeted batches
+  # Who to write to, most preferred first (matched against the person's role).
+  person_priority: [founder, co-founder, cofounder, ceo, cto, chief technology officer, cpo,
+                    head of product, vp engineering, vp of engineering, head of engineering,
+                    director, engineering manager, hiring manager, recruiter, talent]
+
+quality:
+  threshold: 75                   # below this a draft is NEEDS_REWORK and cannot be approved
+  min_words: 60
+  max_words: 150
+  hard_max_words: 220
+  follow_up_min_words: 20
+  follow_up_max_words: 90
+  max_sentence_words: 32
+  subject_max_words: 9
+  max_links: 2
+  max_similarity: 0.6             # 5-gram overlap with anything you already sent
+  banned_phrases: [hope this email finds you well, hope you're doing well, hope you are doing well,
+                   i wanted to reach out, just checking in, touch base, circle back, synergy,
+                   game-changer, game changer, revolutionary, rockstar, ninja, pick your brain,
+                   to whom it may concern, dear sir, dear madam, kindly, do the needful,
+                   resonates like crazy, 30 minutes, 30-minute, book a call, hop on a call]
+  spam_phrases: [free, guarantee, guaranteed, act now, urgent, limited time, 100%, risk-free,
+                 click here, no obligation, winner, $$$]
+  allowed_acronyms: [AI, ML, LLM, LLMS, FDE, API, APIS, CEO, CTO, CPO, VP, SDE, CS, CSE, B2B, SaaS,
+                     GTM, QA, TTS, STT, SQL, AWS, GCP, IIT, DSU, PM, APM, UI, UX, RAG]
+
+cadence:
+  follow_up_days: [3, 7]          # days after the previous email; then stop
+
+# Low-friction CTAs per structure; JobPilot rotates through them and records which was used.
+ctas:
+  A: ["Would this be useful to explore?", "Is this something you're thinking about?"]
+  B: ["Would it be worth a short conversation?", "Would you be open to seeing what I could do here?"]
+  C: ["Is this something you're thinking about?", "Would this be useful to explore?"]
+  D: ["Worth a conversation?", "Would it be unreasonable to have a quick conversation?"]
+  follow_up: ["Would it be worth a short conversation?", "Would this be useful to explore?"]
+
+sender:
+  kind: outbox                    # outbox: writes the email for you to send (MANUAL_ONLY)
+                                  # smtp:   sends after your approval (AUTOMATED); see below
+  smtp:
+    host: smtp.gmail.com
+    port: 465
+    username:                     # your address; the password/app-password lives in keyring
+    password_secret: smtp/password

@@ -63,5 +63,5 @@ def test_upgrade_is_idempotent(tmp_path: Path) -> None:
     upgrade_to_head(path)
     engine = make_engine(path)
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0003"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0004"
     engine.dispose()

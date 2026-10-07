@@ -16,7 +16,13 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from enum import StrEnum
 
-from jobpilot.domain.enums import Actor, ApplicationStatus, ApprovalStatus, JobStatus
+from jobpilot.domain.enums import (
+    Actor,
+    ApplicationStatus,
+    ApprovalStatus,
+    JobStatus,
+    OutreachMessageStatus,
+)
 from jobpilot.domain.errors import ActorNotPermitted, IllegalTransition
 
 USER = frozenset({Actor.USER})
@@ -162,3 +168,26 @@ def approval_status(status: ApplicationStatus) -> ApprovalStatus:
     if status == A.USER_REJECTED:
         return ApprovalStatus.REJECTED
     return ApprovalStatus.APPROVED
+
+
+OM = OutreachMessageStatus
+#: Cold email lifecycle. Invariants (tested): APPROVED only by USER; SENT only from
+#: APPROVED; a message that failed the quality gate (NEEDS_REWORK) can never be approved.
+OUTREACH_MESSAGE_MACHINE: StateMachine[OutreachMessageStatus] = StateMachine(
+    "outreach_message",
+    OutreachMessageStatus,
+    initial=[OM.DRAFT],
+    edges=[
+        (OM.DRAFT, OM.READY_FOR_REVIEW, SYSTEM),  # passed the quality gate
+        (OM.DRAFT, OM.NEEDS_REWORK, SYSTEM),  # failed it
+        (OM.DRAFT, OM.CANCELLED, ANYONE),
+        (OM.NEEDS_REWORK, OM.DRAFT, ANYONE),  # edited / regenerated
+        (OM.NEEDS_REWORK, OM.CANCELLED, ANYONE),
+        (OM.READY_FOR_REVIEW, OM.APPROVED, USER),
+        (OM.READY_FOR_REVIEW, OM.DRAFT, USER),  # you edit it -> re-checked
+        (OM.READY_FOR_REVIEW, OM.CANCELLED, ANYONE),
+        (OM.APPROVED, OM.READY_FOR_REVIEW, USER),  # revoke
+        (OM.APPROVED, OM.SENT, ANYONE),  # sender after your approval, or you sent it yourself
+        (OM.APPROVED, OM.CANCELLED, ANYONE),  # e.g. they replied before a follow-up went out
+    ],
+)

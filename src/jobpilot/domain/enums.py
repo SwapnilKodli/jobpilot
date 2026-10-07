@@ -99,3 +99,56 @@ class EventLevel(StrEnum):
     INFO = "INFO"
     WARNING = "WARNING"
     ERROR = "ERROR"
+
+
+# ------------------------------------------------------------------- outreach (Engine B)
+
+
+class OutreachMessageStatus(StrEnum):
+    DRAFT = "DRAFT"
+    NEEDS_REWORK = "NEEDS_REWORK"  # failed the quality gate; never sendable as-is
+    READY_FOR_REVIEW = "READY_FOR_REVIEW"
+    APPROVED = "APPROVED"
+    SENT = "SENT"
+    CANCELLED = "CANCELLED"
+
+
+class ContactStatus(StrEnum):
+    """Where the conversation with one person stands."""
+
+    NOT_CONTACTED = "NOT_CONTACTED"
+    CONTACTED = "CONTACTED"
+    FOLLOW_UP_DUE = "FOLLOW_UP_DUE"
+    REPLIED = "REPLIED"
+    INTERESTED = "INTERESTED"
+    MEETING = "MEETING"
+    REFERRED = "REFERRED"
+    NOT_NOW = "NOT_NOW"
+    NEGATIVE = "NEGATIVE"
+    NO_RESPONSE = "NO_RESPONSE"
+    BOUNCED = "BOUNCED"
+    OPTED_OUT = "OPTED_OUT"
+    CLOSED = "CLOSED"
+
+
+class TargetStatus(StrEnum):
+    NEW = "NEW"
+    RESEARCHED = "RESEARCHED"
+    NEEDS_CONTACT = "NEEDS_CONTACT"  # worth contacting; no sourced contact yet
+    READY = "READY"  # brief + contact + draft exist
+    CONTACTED = "CONTACTED"
+    CLOSED = "CLOSED"
+    DO_NOT_CONTACT = "DO_NOT_CONTACT"
+
+
+class ReplyClass(StrEnum):
+    INTERESTED = "INTERESTED"
+    MEETING_REQUEST = "MEETING_REQUEST"
+    QUESTION = "QUESTION"
+    REFERRAL = "REFERRAL"
+    NOT_INTERESTED = "NOT_INTERESTED"
+    NOT_NOW = "NOT_NOW"
+    OUT_OF_OFFICE = "OUT_OF_OFFICE"
+    AUTOMATED = "AUTOMATED"
+    OPT_OUT = "OPT_OUT"
+    OTHER = "OTHER"
