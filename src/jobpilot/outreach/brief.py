@@ -7,7 +7,7 @@ email for the chosen person, the brief is insufficient and no email is drafted.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 from jobpilot.outreach.config import TargetingConfig
 from jobpilot.outreach.people import PersonIn
@@ -49,10 +49,11 @@ class ResearchBrief:
         return {
             "company": self.company,
             "person": self.person.model_dump() if self.person else None,
-            "signal": self.signal.__dict__ if self.signal else None,
-            "context": [e.__dict__ for e in self.context],
+            "signal": asdict(self.signal) if self.signal else None,
+            "context": [asdict(e) for e in self.context],
             "angle": self.angle,
             "why_swapnil_is_relevant": self.why_me(),
+            "proof_ids": [p.id for p in self.proofs],
             "proof_fact_ids": [p.fact_id for p in self.proofs],
             "structure": self.structure,
             "confidence": self.confidence,

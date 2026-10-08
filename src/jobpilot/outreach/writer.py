@@ -33,6 +33,14 @@ class EmailDraft:
     sequence_step: int = 0
 
 
+_ACRONYMS = frozenset({"ai", "ml", "llm", "llms", "api", "apis", "fde", "gtm", "rag", "b2b"})
+
+
+def display_tag(tag: str) -> str:
+    """'voice ai' -> 'voice AI' (tags are stored folded)."""
+    return " ".join(w.upper() if w in _ACRONYMS else w for w in tag.split())
+
+
 def _pick(options: tuple[str, ...], key: str) -> str:
     """Deterministic rotation, so the CTA used is reproducible and measurable."""
     if not options:
@@ -55,7 +63,7 @@ def compose_initial(
     if not brief.sufficient or brief.person is None or brief.signal is None:
         raise ValueError("brief is insufficient: " + "; ".join(brief.insufficiency))
     person, signal = brief.person, brief.signal
-    angle = brief.angle[0] if brief.angle else "product"
+    angle = display_tag(brief.angle[0]) if brief.angle else "product"
     facts: list[str] = []
 
     if brief.structure == "B":

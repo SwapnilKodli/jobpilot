@@ -16,6 +16,13 @@ class _Model(BaseModel):
 
 class TargetingConfig(_Model):
     min_target_score: float = Field(default=50, ge=0, le=100)
+    min_job_score: float = Field(
+        default=55,
+        ge=0,
+        le=100,
+        description="A company becomes a target when it has an "
+        "unblocked job scoring at least this much",
+    )
     require_proof_overlap: bool = True
     one_contact_per_company: bool = True
     max_drafts_per_run: int = Field(default=10, ge=0, le=100)

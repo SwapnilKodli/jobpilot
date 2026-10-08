@@ -11,10 +11,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from jobpilot.config.loader import read_yaml
 from jobpilot.domain.clock import ensure_utc
 from jobpilot.outreach.config import TargetingConfig
 from jobpilot.pipeline.normalize import fold, location_countries, normalize_locations
@@ -125,8 +127,15 @@ def score_target(
         best = max((j.score or 0) for j in relevant)
         points += round(best / 100 * 20, 1)
         why.append(f"+ best matching job scores {best:.0f}/100")
+    elif any(e.kind == "hiring" for e in evidence):
+        points += 20
+        why.append("+ hiring (sourced research note)")
     elif jobs:
         why.append("- open roles exist but all are blocked for you (seniority/experience/location)")
+    specific = sorted({e.kind for e in evidence if e.kind in {"problem", "product", "funding"}})
+    if specific:
+        points += 10
+        why.append(f"+ sourced company signal: {', '.join(specific)}")
     if overlap:
         points += 25
         why.append(f"+ your shipped work overlaps their focus: {', '.join(overlap[:3])}")
@@ -147,3 +156,20 @@ def score_target(
     if config.require_proof_overlap and not overlap:
         why.append("! outreach needs an overlap (targeting.require_proof_overlap)")
     return TargetScore(min(100.0, points), why)
+
+
+class CompanyResearchIn(BaseModel):
+    """One company you researched yourself (data/outreach/research.yaml)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1)
+    website: str | None = None
+    tags: tuple[str, ...] = ()
+    product: str | None = None
+    evidence: tuple[EvidenceIn, ...] = ()
+
+
+def load_manual_research(path: Path) -> list[CompanyResearchIn]:
+    data = read_yaml(path, required=False)
+    return [CompanyResearchIn.model_validate(c) for c in data.get("companies", []) or []]

@@ -99,7 +99,12 @@ def _owner_of_status_assignments(tree: ast.Module) -> Iterator[int]:
 
 
 def test_only_services_assign_status() -> None:
-    allowed = {"services/applications.py", "services/jobs.py", "services/runs.py"}
+    allowed = {
+        "services/applications.py",
+        "services/jobs.py",
+        "services/runs.py",
+        "services/outreach.py",
+    }
     violations = [
         f"{rel(path)}:{line}"
         for path, tree in modules()

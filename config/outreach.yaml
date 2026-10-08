@@ -10,6 +10,7 @@
 
 targeting:
   min_target_score: 50            # below this, no outreach is drafted
+  min_job_score: 55               # companies with an unblocked job at least this good become targets
   require_proof_overlap: true     # an email needs >=1 proof point that overlaps the company
   one_contact_per_company: true   # never open threads with several people at once
   max_drafts_per_run: 10          # small, targeted batches
