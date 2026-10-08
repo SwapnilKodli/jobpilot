@@ -97,7 +97,7 @@ class OutboxSender:
             provider_message_id=str(msg["Message-ID"]),
             detail=(
                 f"written to {path.name}; send it yourself, "
-                f"then run `jobpilot sent {email.message_ref[:10]}`"
+                f"then run `jobpilot done E-{email.message_ref[-6:]}`"
             ),
             prepared_path=str(path),
         )

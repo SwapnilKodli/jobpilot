@@ -69,7 +69,10 @@ def compose_initial(
     if brief.structure == "B":
         opening = f"I saw that {signal.text}."
         subject = f"{signal.text.split(' is hiring a ', 1)[-1].split(' (')[0]} at {brief.company}"
-        bridge = f"Even beyond that exact role, I think I could be useful on your {angle} work."
+        bridge = (
+            f"That is close to what I have been building, and I think I could be useful to "
+            f"{brief.company} even beyond that exact role."
+        )
     elif brief.structure == "A":
         opening = f"{signal.text.rstrip('.')}."
         subject = f"{angle} at {brief.company}"

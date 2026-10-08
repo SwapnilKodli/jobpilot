@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from jobpilot.config.loader import read_yaml
 from jobpilot.pipeline.normalize import fold
 from jobpilot.security.secrets import validate_secret_name
 
@@ -89,3 +91,8 @@ class OutreachConfig(_Model):
     cadence: CadenceConfig = CadenceConfig()
     ctas: dict[str, tuple[str, ...]] = Field(default_factory=lambda: dict(_DEFAULT_CTAS))
     sender: SenderConfig = SenderConfig()
+
+
+def load_outreach_config(path: Path) -> OutreachConfig:
+    """config/outreach.yaml; defaults when the file does not exist."""
+    return OutreachConfig.model_validate(read_yaml(path, required=False))

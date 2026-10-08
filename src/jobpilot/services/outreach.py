@@ -139,6 +139,28 @@ class OutreachService:
         prepared = [m for m in self.messages([M.APPROVED]) if m.prepared_path]
         return sorted([*ready, *prepared], key=lambda m: -m.quality_score)
 
+    def contact_for(self, company: str) -> str | None:
+        """'Name (role)' of the person outreach would go to at `company`, if one is sourced."""
+        target = self._s.scalars(
+            select(TargetCompany).where(
+                TargetCompany.normalized_name == normalize_company_name(company)
+            )
+        ).first()
+        if target is None or target.status in {TargetStatus.CLOSED, TargetStatus.DO_NOT_CONTACT}:
+            return None
+        rows = self._s.scalars(
+            select(TargetPerson).where(
+                TargetPerson.target_company_id == target.id, TargetPerson.email.is_not(None)
+            )
+        ).all()
+        people = [
+            _person_in(r)
+            for r in rows
+            if r.outreach_status not in NOT_CONTACTABLE and not self.is_suppressed(r.email)
+        ]
+        chosen = choose_person(people, self._cfg.targeting.person_priority)
+        return f"{chosen.full_name} ({chosen.role})" if chosen else None
+
     def is_suppressed(self, email: str | None) -> bool:
         if not email:
             return False

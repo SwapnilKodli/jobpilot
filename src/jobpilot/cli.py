@@ -83,6 +83,7 @@ class Deps:
     )
     clock: Clock | None = None
     sleep: Callable[[float], None] = time.sleep
+    open_browser: bool = True  # approve: open the application page for you
 
 
 @dataclass
@@ -170,7 +171,8 @@ def build_app(deps: Deps | None = None) -> typer.Typer:
     deps = deps or Deps()
     app = typer.Typer(
         name="jobpilot",
-        help="JobPilot: discover, score and shortlist jobs. Nothing is ever submitted for you.",
+        help="JobPilot: find jobs and people worth contacting, prepare everything, and wait "
+        "for your approval. Nothing is ever submitted or sent without it.",
         no_args_is_help=True,
         add_completion=False,
         pretty_exceptions_enable=False,
@@ -412,6 +414,9 @@ def build_app(deps: Deps | None = None) -> typer.Typer:
         typer.echo(f"'{name}' is not configured. Set it with: jobpilot secrets set {name}")
         raise typer.Exit(int(ExitCode.NOT_FOUND))
 
+    from jobpilot.cli_today import register  # deferred: cli_today imports helpers from here
+
+    register(app)
     return app
 
 
