@@ -13,6 +13,8 @@ Personal job-search orchestrator. Read `docs/ARCHITECTURE.md` and `docs/PHASE3_D
 ## Layering
 - `sources/` must not import `storage/` or `services/`.
 - Only `services/applications.py` changes `Application.status`; only `services/jobs.py` changes `Job.status`.
+- Only `services/outreach.py` changes outreach message/target/contact status. Nothing is sent without a USER `APPROVED` transition; email addresses need `email_source_url` (never guessed); suppressed addresses are never contacted.
+- `cli.py` / `cli_today.py` are the only places that act as `Actor.USER`.
 - `orchestrator/` sequences pure stages and services; it holds no source-specific logic and never uses `Actor.USER`.
 - Error text from sources is untrusted and may contain credentials: redact it (`REDACTOR.redact_text`) before storing or returning it.
 - Pure modules (`domain/`, `pipeline/`, `scoring/`) do no I/O and take time from a `Clock`/`now` argument.

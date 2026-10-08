@@ -9,6 +9,44 @@ the best few for **your** review. It never submits an application.
 > per source. See [connectors/](connectors/README.md) for terms reviews and field mappings.
 > The example output in §10 comes from fictional listings; a real run looks the same.
 
+## 0. The daily loop: `jobpilot today`
+
+```
+jobpilot today
+  ├─ discovery          every enabled search profile (as `jobpilot run`)
+  ├─ outreach research  your notes (data/outreach/research.yaml) + companies with an unblocked
+  │                     job scoring >= targeting.min_job_score -> target score with reasons
+  ├─ outreach drafts    best targets first, max targeting.max_drafts_per_run:
+  │                     one person (data/outreach/people.yaml, founder > CEO > CTO > ...)
+  │                     -> brief (signal + source URLs + overlapping proof points)
+  │                     -> email (structure A-D by signal) -> quality gate (0-100)
+  │                     -> READY_FOR_REVIEW, or NEEDS_REWORK (never sendable as-is)
+  ├─ follow-ups due     +3 / +7 days after the previous email, then stop
+  ├─ applications       shortlisted jobs -> strategy -> grounded package -> READY_FOR_REVIEW
+  └─ dashboard          counts + "the N things you should do today", ranked by value
+```
+
+Nothing is drafted for a company unless there is a legitimate reason: a sourced signal, a
+proof point of yours that overlaps what they do, and a person with a **published** address.
+When the person or address is missing you get a "find a sourced contact" action instead.
+
+Then, one item at a time:
+
+| Command | Applications (`A-…`) | Emails (`E-…`) |
+|---|---|---|
+| `show REF` | strategy, resume, answers, guard findings | email, quality checks, sources |
+| `approve REF` | your approval → handoff opens; you submit | your approval → outbox `.eml` (or SMTP send) |
+| `done REF` | you submitted it | you sent it from your mail client |
+| `reject REF -r why` | declined | cancelled |
+| `reply REF -t "..."` | – | classified; follow-ups stop; opt-out = permanent suppression |
+
+`--approve-only` on `approve` records the approval without opening/sending. To send through
+your own mailbox instead of the outbox, set `sender.kind: smtp` and `sender.smtp.username` in
+`config/outreach.yaml` and store the app password with `jobpilot secrets set smtp/password`.
+
+The dashboard also shows your results per email variant (structure / CTA → replied/sent), so
+`config/outreach.yaml` can be revised from your own numbers rather than general advice.
+
 ## 1. Architecture flow
 
 ```

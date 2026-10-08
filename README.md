@@ -1,16 +1,25 @@
 # JobPilot
 
-Personal job-search orchestration: discover openings from permitted sources, normalize and deduplicate them,
-score them with transparent deterministic rules, prepare application materials, and queue everything for
-**human approval**. JobPilot never submits an application on its own and never bypasses CAPTCHA, MFA, rate
-limits or a platform's terms.
+Personal job-search and outreach orchestration. Two engines feed one queue:
 
-Status: **Phase 5** — live discovery from the official public job-board APIs of Greenhouse, Lever and
-Ashby (29 proposed companies in `config/sources.yaml`), deterministic scoring/selection, run audit, CLI.
-No LLM, no application materials, no UI yet. LinkedIn/Naukri/Indeed are not scraped.
-Docs: [`docs/USAGE.md`](docs/USAGE.md) (how to run it) · [`docs/connectors/`](docs/connectors/README.md) ·
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
-[`docs/PHASE3_DESIGN.md`](docs/PHASE3_DESIGN.md).
+* **Engine A — jobs:** discover openings from permitted sources → score them with transparent
+  rules → decide a strategy (apply directly / tailored / human-assisted / manual / don't) →
+  build a grounded application package → **you approve** → it opens as a handoff and you submit.
+* **Engine B — outreach:** companies worth contacting (from your jobs and your own research) →
+  one sourced decision-maker → research brief with source URLs → cold email → quality gate →
+  **you approve** → outbox (or your SMTP) → follow-ups on a cadence → replies classified.
+
+`jobpilot today` runs both and prints the few things worth your time today, ranked. Nothing is
+submitted or sent without your explicit approval; nothing about you is said that is not a
+verified fact in your profile; nothing about a company is said without a source. JobPilot never
+bypasses CAPTCHA, MFA, rate limits or a platform's terms, never guesses email addresses, and
+stops contacting anyone who opts out.
+
+Status: **V0 vertical slice.** Live discovery from the official public job-board APIs of
+Greenhouse, Lever and Ashby; deterministic scoring, strategy, packages, outreach drafting and
+quality gate; CLI. No LLM yet (every writer is deterministic and gated); no UI.
+Docs: [`docs/USAGE.md`](docs/USAGE.md) · [`docs/connectors/`](docs/connectors/README.md) ·
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/PHASE3_DESIGN.md`](docs/PHASE3_DESIGN.md).
 
 ## Setup
 
@@ -19,14 +28,20 @@ uv sync
 uv run jobpilot --help             # the database is created/migrated on first run
 ```
 
-## Commands
+## Daily use
 
 ```bash
-uv run jobpilot run [-p PROFILE] [--dry-run] [--json] [-v]
-uv run jobpilot runs [RUN_ID]
-uv run jobpilot secrets set NAME        # e.g. adzuna/app_key — hidden prompt, stored in Credential Manager
-uv run jobpilot secrets check NAME
+uv run jobpilot today              # discover, prepare, research, draft -> top 5 actions
+uv run jobpilot queue              # everything waiting for your decision
+uv run jobpilot show E-3HD9PQ      # an email (E-), application (A-) or target (T-)
+uv run jobpilot approve E-3HD9PQ   # your approval; then outbox/SMTP or application handoff
+uv run jobpilot reject A-7K2QXM -r "not now"
+uv run jobpilot done E-3HD9PQ      # you sent it / submitted it yourself
+uv run jobpilot reply E-3HD9PQ -t "<their reply>"   # stops follow-ups; opt-outs suppressed
 ```
+
+Other commands: `run [-p PROFILE] [--dry-run]` (discovery only), `runs [RUN_ID]`,
+`secrets set|check NAME`.
 
 ## Where things live
 
@@ -36,10 +51,14 @@ uv run jobpilot secrets check NAME
 | Sources & company registry | `config/sources.yaml` | yes |
 | Scoring weights, blockers, skill vocabulary | `config/scoring.yaml` | yes |
 | Search profiles | `config/search_profiles/*.yaml` | yes |
-| Your profile (source of truth) | `data/profile/profile.yaml` — template `config/examples/profile.example.yaml` | **no** |
+| Outreach targeting, quality gate, cadence, CTAs, sender | `config/outreach.yaml` | yes |
+| Your profile + proof points (source of truth) | `data/profile/profile.yaml` — template `config/examples/profile.example.yaml` | **no** |
 | Resume files + variant index | `data/resumes/` — template `config/examples/resumes.example.yaml` | **no** |
+| People you may contact (sourced) | `data/outreach/people.yaml` — template `config/examples/people.example.yaml` | **no** |
+| Companies you researched | `data/outreach/research.yaml` — template `config/examples/research.example.yaml` | **no** |
+| Prepared emails, application handoffs | `data/outbox/`, `data/handoff/` | **no** |
 | Database, logs | `data/jobpilot.db`, `data/logs/` | **no** |
-| Secrets | Windows Credential Manager, service `jobpilot` | **no** |
+| Secrets (e.g. `smtp/password`) | Windows Credential Manager, service `jobpilot` | **no** |
 
 ## Checks
 

@@ -1,0 +1,18 @@
+# Copy to data/outreach/people.yaml (git-ignored) and keep it up to date yourself.
+#
+# Rules JobPilot enforces:
+#   * source_url  - where you saw that this person holds this role (team page, announcement)
+#   * email       - optional; ONLY an address the person/company published
+#   * email_source_url - required with email: the page where that exact address appears
+# JobPilot never guesses addresses from name patterns and never probes mail servers.
+# A person without a sourced email can be researched, not emailed.
+
+companies:
+  - name: Example Voice AI            # matched against job/company names (case-insensitive)
+    people:
+      - full_name: Jane Doe
+        role: Co-founder & CEO
+        source_url: https://example.com/about
+        email: jane@example.com
+        email_source_url: https://example.com/contact
+        profile_url: https://www.linkedin.com/in/example   # optional; for your reference only
