@@ -1,4 +1,8 @@
-# JobPilot
+# JobPilot — Job search and outreach workflow engine
+
+**Python · API integrations · workflow orchestration · human-approved actions**
+
+A personal engineering project that turns fragmented job discovery and outreach into an auditable workflow. Discovery, scoring and drafting are separated from approval and external side effects.
 
 Personal job-search and outreach orchestration. Two engines feed one queue:
 
@@ -18,6 +22,8 @@ stops contacting anyone who opts out.
 Status: **V0 vertical slice.** Live discovery from the official public job-board APIs of
 Greenhouse, Lever and Ashby; deterministic scoring, strategy, packages, outreach drafting and
 quality gate; CLI. No LLM yet (every writer is deterministic and gated); no UI.
+Start with the [usage guide and fictional examples](docs/USAGE.md). The default sender is an outbox, not automatic email delivery.
+
 Docs: [`docs/USAGE.md`](docs/USAGE.md) · [`docs/connectors/`](docs/connectors/README.md) ·
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/PHASE3_DESIGN.md`](docs/PHASE3_DESIGN.md).
 
@@ -59,6 +65,10 @@ Other commands: `run [-p PROFILE] [--dry-run]` (discovery only), `runs [RUN_ID]`
 | Prepared emails, application handoffs | `data/outbox/`, `data/handoff/` | **no** |
 | Database, logs | `data/jobpilot.db`, `data/logs/` | **no** |
 | Secrets (e.g. `smtp/password`) | Windows Credential Manager, service `jobpilot` | **no** |
+
+## Release and privacy boundaries
+
+This is an early-stage CLI, not a hosted SaaS or deployed LLM agent. The checked-in search profiles are examples for a 2027 graduate. Keep actual personal profiles, correspondence, contacts, resumes, logs and credentials local. Review every branch, tag and historical commit before changing visibility; current ignore rules do not sanitize old commits. Use fictional fixtures for public demonstrations.
 
 ## Checks
 
